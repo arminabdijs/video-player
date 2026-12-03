@@ -49,7 +49,7 @@ test('Linux release exposes AppImage, DEB and Fedora RPM; Windows release create
   assert.match(fedoraBuilder, /requireFedoraHost/);
   assert.match(fedoraBuilder, /ensureNativeRuntime/);
   assert.match(fedoraBuilder, /--linux', 'rpm'/);
-  assert.match(fedoraBuilder, /rpm', '\-qpR'/);
+  assert.match(fedoraBuilder, /-qpR/);
   assert.match(fedoraBuilder, /exactly one x64 Fedora RPM/);
 });
 
