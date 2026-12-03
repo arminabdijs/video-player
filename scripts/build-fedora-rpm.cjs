@@ -83,6 +83,10 @@ function main() {
   requireFedoraHost();
   requireRpmTools();
   ensureNativeRuntime();
+  fs.mkdirSync(RELEASE, { recursive: true });
+  for (const name of fs.readdirSync(RELEASE).filter((entry) => entry.toLowerCase().endsWith('.rpm'))) {
+    fs.unlinkSync(path.join(RELEASE, name));
+  }
   const builder = resolveElectronBuilder();
   console.log('[Aura Player] Building the native x86_64 Fedora RPM (no AppImage or DEB target).');
   run(builder, ['--linux', 'rpm', '--x64', '--publish', 'never']);
