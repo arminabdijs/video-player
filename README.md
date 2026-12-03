@@ -102,7 +102,7 @@ npm run desktop:dist:current
 find release -maxdepth 1 -type f \( -iname '*.AppImage' -o -iname '*.deb' \) -printf '%f\n'
 ```
 
-### اجرای AppImage در Fedora
+### اجرای AppImage در سایر توزیع‌های Linux
 
 ```bash
 sudo dnf install -y fuse-libs
@@ -118,7 +118,7 @@ chmod +x "release/Aura Player-2.5.27-linux-x64.AppImage"
 
 ### افزودن آیکون به منوی GNOME و Dock
 
-AppImage را به محل ثابت منتقل کن و از ریشهٔ پروژه اجرا کن:
+این مرحله فقط برای توزیع‌های Linux غیر از Fedora است. Fedora باید بستهٔ RPM را با DNF نصب کند. AppImage را به محل ثابت منتقل کن و از ریشهٔ پروژه اجرا کن:
 
 ```bash
 mkdir -p "$HOME/Applications"
