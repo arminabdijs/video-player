@@ -79,7 +79,7 @@ done
 
 ./build "-j$BUILD_JOBS"
 
-FFMPEG_CONFIG="$BUILD_ROOT/ffmpeg_build/config.mak"
+FFMPEG_CONFIG="$BUILD_ROOT/ffmpeg_build/ffbuild/config.mak"
 [[ -s "$FFMPEG_CONFIG" ]] || fail "FFmpeg config.mak was not generated."
 for option in CONFIG_GPL=no CONFIG_NONFREE=no CONFIG_SHARED=yes CONFIG_STATIC=no; do
   grep -qx "$option" "$FFMPEG_CONFIG" || fail "FFmpeg licensing/linkage check failed: expected $option"
