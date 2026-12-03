@@ -1,0 +1,40 @@
+name: Fedora RPM installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fedora-rpm:
+    name: Fedora x86_64 RPM (native package)
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:44
+    steps:
+      - name: Install Fedora build dependencies
+        run: |
+          dnf -y install dnf-plugins-core
+          dnf -y install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-44.noarch.rpm
+          dnf -y install cmake gcc-c++ pkgconf-pkg-config mpv-devel SDL2-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked Node dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test, build and validate Fedora RPM
+        run: npm run desktop:dist:fedora
+      - name: Upload Fedora RPM
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Fedora-x86_64-RPM
+          path: release/*.rpm
+          if-no-files-found: error
+          compression-level: 0
