@@ -31,7 +31,7 @@ jobs:
             --env PATH="/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
             fedora:44 bash -euc '
               dnf -y install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-44.noarch.rpm
-              dnf -y install cmake gcc-c++ pkgconf-pkg-config mpv-devel SDL2-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build desktop-file-utils
+              dnf -y install cmake gcc-c++ pkgconf-pkg-config mpv-devel sdl2-compat-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build desktop-file-utils
               node --version
               npm --version
               npm ci --no-audit --no-fund
