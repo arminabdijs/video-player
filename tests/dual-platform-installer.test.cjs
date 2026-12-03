@@ -35,7 +35,7 @@ test('one current-host command is available for Linux and Windows installers', (
   assert.match(currentBuilder, /process\.platform === 'win32'/);
   assert.match(currentBuilder, /Build-Windows-Setup\.ps1/);
   assert.ok(currentBuilder.includes('AppImage|deb'));
-  assert.equal(pkg.scripts['desktop:dist:fedora'], 'npm test && npm run native:build && node scripts/build-fedora-rpm.cjs');
+  assert.equal(pkg.scripts['desktop:dist:fedora'], 'npm test && bash scripts/build-fedora-release.sh');
   assert.equal(pkg.scripts['desktop:dist:rpm'], 'npm run desktop:dist:fedora');
   assert.match(currentBuilder, /Setup-.*x64/);
 });
