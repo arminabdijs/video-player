@@ -113,7 +113,6 @@ npm run codec:diagnose
 LICENSE_DIR="$ROOT/native/dist/licenses"
 mkdir -p "$LICENSE_DIR/mpv" "$LICENSE_DIR/ffmpeg" "$LICENSE_DIR/libass" "$LICENSE_DIR/libplacebo"
 install -m 0644 "$BUILD_ROOT/mpv/LICENSE.LGPL" "$LICENSE_DIR/mpv/LICENSE.LGPL"
-install -m 0644 "$BUILD_ROOT/mpv/LICENSE.GPL" "$LICENSE_DIR/mpv/LICENSE.GPL"
 install -m 0644 "$BUILD_ROOT/ffmpeg/COPYING.LGPLv2.1" "$LICENSE_DIR/ffmpeg/COPYING.LGPLv2.1"
 install -m 0644 "$BUILD_ROOT/ffmpeg/LICENSE.md" "$LICENSE_DIR/ffmpeg/LICENSE.md"
 install -m 0644 "$BUILD_ROOT/libass/COPYING" "$LICENSE_DIR/libass/COPYING"
