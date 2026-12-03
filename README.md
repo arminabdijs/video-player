@@ -41,7 +41,7 @@ cmake --version
 ```bash
 sudo dnf install -y dnf-plugins-core
 sudo dnf install -y https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
-sudo dnf install -y nodejs npm cmake gcc-c++ pkgconf-pkg-config mpv-devel SDL2-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build
+sudo dnf install -y nodejs npm cmake gcc-c++ pkgconf-pkg-config mpv-devel sdl2-compat-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build
 ```
 
 سپس از ریشهٔ پروژه:
