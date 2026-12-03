@@ -34,26 +34,44 @@ cmake --version
 
 ### ساخت نصب‌کنندهٔ بومی Fedora (RPM)
 
-برای فدورا، خروجی پیشنهادی و اصلی فایل **RPM** است؛ AppImage لازم نیست. این بسته از طریق DNF نصب می‌شود، اطلاعات وابستگی‌ها را در فرمت RPM نگه می‌دارد و launcher، آیکون‌ها و association فایل‌های رسانه‌ای را در سیستم ثبت می‌کند.
+برای فدورا خروجی اصلی **RPM بومی x86_64** است؛ نه AppImage. نصب، به‌روزرسانی و حذف از طریق DNF انجام می‌شود. بسته، موتور native خود Aura، کتابخانهٔ libmpv و وابستگی‌های FFmpeg موردنیاز را در خودش دارد؛ کتابخانه‌های سطح سیستم مانند گرافیک، Wayland/X11 و صدا را Fedora مدیریت می‌کند.
 
-پیش‌نیازهای ساخت (روی خود Fedora):
+#### پیش‌نیازهای ساخت
+
+روی Fedora این ابزارها و headerهای توسعه را نصب کن. نیازی به نصب `mpv-devel` یا فعال‌کردن RPM Fusion نیست؛ اسکریپت ساخت، libmpv و FFmpeg را از نسخه‌های upstream مشخص‌شده می‌سازد.
 
 ```bash
-sudo dnf install -y dnf-plugins-core
-sudo dnf install -y https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm
-sudo dnf install -y nodejs npm cmake gcc-c++ pkgconf-pkg-config mpv-devel sdl2-compat-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build
+sudo dnf install -y \
+  nodejs npm git gcc gcc-c++ make yasm nasm cmake meson ninja-build \
+  autoconf automake libtool pkgconf-pkg-config \
+  alsa-lib-devel pipewire-devel pulseaudio-libs-devel \
+  libX11-devel libXext-devel libXrandr-devel libXv-devel \
+  libXScrnSaver-devel libXpresent-devel libXfixes-devel \
+  libva-devel libvdpau-devel libdrm-devel mesa-libGL-devel \
+  libglvnd-devel libepoxy-devel wayland-devel wayland-protocols-devel \
+  libxkbcommon-devel fribidi-devel freetype-devel fontconfig-devel \
+  harfbuzz-devel libjpeg-turbo-devel lcms2-devel gnutls-devel \
+  zlib-devel bzip2-devel xz-devel sdl2-compat-devel \
+  rpm rpm-build libxcrypt-compat
 ```
 
-سپس از ریشهٔ پروژه:
+#### ساخت
+
+از ریشهٔ پروژه اجرا کن:
 
 ```bash
 npm ci --no-audit --no-fund
 npm run desktop:dist:fedora
 ```
 
-این دستور تست‌ها را اجرا می‌کند، موتور native مبتنی بر libmpv را برای Linux x64 می‌سازد، runtime و فهرست decoderها را اعتبارسنجی می‌کند و فقط RPM تولید می‌کند. خروجی در `release/*.rpm` است؛ AppImage و DEB در این مسیر ساخته نمی‌شوند.
+این دستور ابتدا همهٔ تست‌ها را اجرا می‌کند، سپس نسخه‌های مشخص‌شدهٔ mpv، FFmpeg، libplacebo و libass را می‌سازد. FFmpeg با GPL و nonfree غیرفعال و به‌صورت shared ساخته می‌شود؛ بعد libmpv در حالت LGPL ساخته و همراه وابستگی‌های لازم در برنامه قرار می‌گیرد. بسته فقط وقتی تولید می‌شود که فهرست Decoderهای لازم و وابستگی‌های runtime تأیید شوند.
 
-نصب، به‌روزرسانی و حذف:
+خروجی‌ها:
+
+- `release/*.rpm` — نصب‌کنندهٔ Fedora
+- `release/*-Source.tar.xz` — سورس متناظرِ کتابخانه‌های LGPL و manifest نسخه‌ها و گزینه‌های ساخت
+
+#### نصب، به‌روزرسانی و حذف
 
 ```bash
 sudo dnf install ./release/*.rpm
@@ -62,13 +80,7 @@ package_name=$(rpm -qp --qf '%{NAME}' release/*.rpm)
 sudo dnf remove "$package_name"
 ```
 
-برای حذف دقیق نام بسته را ببین:
-
-```bash
-rpm -qp --qf '%{NAME}\\n' release/*.rpm
-```
-
-کاربر نهایی فقط RPM را دانلود می‌کند؛ Node.js، CMake، کامپایلر، headerهای MPV و ابزارهای RPM پیش‌نیاز ساخت‌اند، نه اجرای برنامه. کتابخانه‌های پایهٔ سیستم، گرافیک، صدا و درایور GPU همچنان توسط Fedora مدیریت می‌شوند.
+فایل سورس را کنار RPM نگه دار؛ برای انتشار عمومی باید هر دو در کنار هم در دسترس باشند. کاربر نهایی برای اجرای Aura به Node.js، CMake، کامپایلر، Meson یا ابزارهای RPM نیاز ندارد.
 
 ### ساخت AppImage و DEB (اختیاری)
 
