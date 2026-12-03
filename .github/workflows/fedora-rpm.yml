@@ -21,7 +21,7 @@ jobs:
         run: |
           dnf -y install dnf-plugins-core
           dnf -y install https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-44.noarch.rpm
-          dnf -y install cmake gcc-c++ pkgconf-pkg-config mpv-devel SDL2-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build
+          dnf -y install cmake gcc-c++ pkgconf-pkg-config mpv-devel SDL2-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build desktop-file-utils
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -31,6 +31,36 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Test, build and validate Fedora RPM
         run: npm run desktop:dist:fedora
+      - name: Install RPM and verify desktop integration
+        run: |
+          dnf -y install release/*.rpm
+          package_name=$(rpm -qp --qf '%{NAME}' release/*.rpm)
+          rpm -q "$package_name"
+          rpm -ql "$package_name" | grep -E '/usr/share/applications/.*\.desktop
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Fedora-x86_64-RPM
+          path: release/*.rpm
+          if-no-files-found: error
+          compression-level: 0
+
+          rpm -ql "$package_name" | grep -E '/resources/native/aura-mpv-frame-host
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Fedora-x86_64-RPM
+          path: release/*.rpm
+          if-no-files-found: error
+          compression-level: 0
+
+          desktop_file=$(rpm -ql "$package_name" | grep -E '/usr/share/applications/.*\.desktop
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Fedora-x86_64-RPM
+          path: release/*.rpm
+          if-no-files-found: error
+          compression-level: 0
+ | head -n 1)
+          desktop-file-validate "$desktop_file"
       - name: Upload Fedora RPM
         uses: actions/upload-artifact@v4
         with:
