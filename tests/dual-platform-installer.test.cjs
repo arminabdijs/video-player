@@ -35,6 +35,8 @@ test('one current-host command is available for Linux and Windows installers', (
   assert.match(currentBuilder, /process\.platform === 'win32'/);
   assert.match(currentBuilder, /Build-Windows-Setup\.ps1/);
   assert.ok(currentBuilder.includes('AppImage|deb'));
+  assert.equal(pkg.scripts['desktop:dist:fedora'], 'npm test && npm run native:build && node scripts/build-fedora-rpm.cjs');
+  assert.equal(pkg.scripts['desktop:dist:rpm'], 'npm run desktop:dist:fedora');
   assert.match(currentBuilder, /Setup-.*x64/);
 });
 
@@ -43,6 +45,12 @@ test('Linux release creates AppImage and DEB; Windows release creates NSIS Setup
   assert.deepEqual(pkg.build.win.target.map((x) => x.target), ['nsis']);
   assert.equal(pkg.build.win.artifactName, '${productName}-Setup-${version}-${arch}.${ext}');
   assert.equal(pkg.scripts['desktop:dist:windows:setup'], 'electron-builder --win nsis --publish never');
+  const fedoraBuilder = fs.readFileSync(path.join(root, 'scripts/build-fedora-rpm.cjs'), 'utf8');
+  assert.match(fedoraBuilder, /requireFedoraHost/);
+  assert.match(fedoraBuilder, /ensureNativeRuntime/);
+  assert.match(fedoraBuilder, /--linux', 'rpm'/);
+  assert.match(fedoraBuilder, /rpm', '\-qpR'/);
+  assert.match(fedoraBuilder, /exactly one x64 Fedora RPM/);
 });
 
 test('Windows release workflow provisions an isolated native toolchain and verifies the SDK bundle', () => {
