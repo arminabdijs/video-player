@@ -66,7 +66,7 @@ cat > mpv_options <<'EOF'
 -Dgl=enabled
 -Dplain-gl=enabled
 -Dwayland=enabled
--Dx11=enabled
+-Dx11=disabled
 -Dvaapi=enabled
 -Dpipewire=enabled
 -Dpulse=enabled
