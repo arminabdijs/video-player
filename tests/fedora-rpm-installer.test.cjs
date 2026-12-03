@@ -12,6 +12,9 @@ test('Fedora has a dedicated native RPM command, separate from AppImage and DEB'
   assert.equal(pkg.scripts['desktop:dist:fedora'], 'npm test && npm run native:build && node scripts/build-fedora-rpm.cjs');
   assert.equal(pkg.scripts['desktop:dist:rpm'], 'npm run desktop:dist:fedora');
   assert.deepEqual(pkg.build.linux.target.map((target) => target.target), ['AppImage', 'deb', 'rpm']);
+  assert.deepEqual(pkg.build.linux.rpm.depends, ['gtk3','libnotify','nss','libXScrnSaver','(libXtst or libXtst6)','xdg-utils','at-spi2-core','(libuuid or libuuid1)']);
+  assert.equal(pkg.build.linux.rpm.compression, 'xz');
+  assert.equal(pkg.build.linux.rpm.packageCategory, 'Applications/Multimedia');
   assert.match(builder, /process\.platform !== 'linux'/);
   assert.match(builder, /\/etc\/fedora-release/);
   assert.match(builder, /--linux', 'rpm'/);
