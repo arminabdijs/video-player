@@ -34,6 +34,7 @@ test('Fedora builds pinned LGPL sources and does not inherit GPL/nonfree FFmpeg 
   assert.match(releaseBuilder, /-Dwayland=enabled/);
   assert.match(releaseBuilder, /-Dx11=disabled/);
   assert.doesNotMatch(releaseBuilder, /-Dx11=enabled/);
+  assert.match(releaseBuilder, /ffmpeg_build\/ffbuild\/config\.mak/);
   assert.match(releaseBuilder, /CONFIG_GPL=no/);
   assert.match(releaseBuilder, /CONFIG_NONFREE=no/);
   assert.match(releaseBuilder, /npm run native:build/);
