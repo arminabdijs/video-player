@@ -1,4 +1,4 @@
-# Aura Player 2.5.13
+# Aura Player 2.5.27
 
 راهنمای کوتاه ساخت و نصب Aura Player برای **Fedora/Linux، Debian/Ubuntu و Windows 10/11 x64**.
 
@@ -8,7 +8,7 @@
 
 | سیستم‌عامل | فایل | روش نصب |
 |---|---|---|
-| Fedora | `*.AppImage` | اجرا مستقیم یا یکپارچه‌سازی با GNOME |
+| Fedora | `*.rpm` | نصب بومی با DNF؛ ثبت در منوی GNOME و association فایل‌های رسانه‌ای |
 | Debian / Ubuntu | `*.deb` یا `*.AppImage` | نصب با APT یا اجرای AppImage |
 | Windows 10/11 x64 | `Aura Player-Setup-2.5.13-x64.exe` | Setup مرحله‌ای NSIS |
 
@@ -32,7 +32,46 @@ npm --version
 cmake --version
 ```
 
-### ساخت AppImage و DEB
+### ساخت نصب‌کنندهٔ بومی Fedora (RPM)
+
+برای فدورا، خروجی پیشنهادی و اصلی فایل **RPM** است؛ AppImage لازم نیست. این بسته از طریق DNF نصب می‌شود، اطلاعات وابستگی‌ها را در فرمت RPM نگه می‌دارد و launcher، آیکون‌ها و association فایل‌های رسانه‌ای را در سیستم ثبت می‌کند.
+
+پیش‌نیازهای ساخت (روی خود Fedora):
+
+```bash
+sudo dnf install -y dnf-plugins-core
+sudo dnf install -y https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-44.noarch.rpm
+sudo dnf install -y nodejs npm cmake gcc-c++ pkgconf-pkg-config mpv-devel SDL2-devel mesa-libGL-devel libxcrypt-compat rpm rpm-build
+```
+
+سپس از ریشهٔ پروژه:
+
+```bash
+npm ci --no-audit --no-fund
+npm run desktop:dist:fedora
+```
+
+این دستور تست‌ها را اجرا می‌کند، موتور native مبتنی بر libmpv را برای Linux x64 می‌سازد، runtime و فهرست decoderها را اعتبارسنجی می‌کند و فقط RPM تولید می‌کند. خروجی در `release/*.rpm` است؛ AppImage و DEB در این مسیر ساخته نمی‌شوند.
+
+نصب، به‌روزرسانی و حذف:
+
+```bash
+sudo dnf install ./release/*.rpm
+sudo dnf upgrade ./release/*.rpm
+sudo dnf remove 'aura-player*'
+```
+
+برای حذف دقیق نام بسته را ببین:
+
+```bash
+rpm -qp --qf '%{NAME}\\n' release/*.rpm
+```
+
+کاربر نهایی فقط RPM را دانلود می‌کند؛ Node.js، CMake، کامپایلر، headerهای MPV و ابزارهای RPM پیش‌نیاز ساخت‌اند، نه اجرای برنامه. کتابخانه‌های پایهٔ سیستم، گرافیک، صدا و درایور GPU همچنان توسط Fedora مدیریت می‌شوند.
+
+### ساخت AppImage و DEB (اختیاری)
+
+
 
 ```bash
 npm install --no-audit --no-fund
@@ -41,7 +80,7 @@ npm run desktop:dist:current
 
 خروجی‌ها در `release/` ساخته می‌شوند:
 
-- `*.AppImage` برای Fedora و سایر توزیع‌های سازگار Linux x64
+- `*.AppImage` برای سایر توزیع‌های سازگار Linux x64 (در Fedora استفاده از RPM توصیه می‌شود)
 - `*.deb` برای Debian و Ubuntu x64
 
 فهرست‌کردن خروجی‌ها:
@@ -82,7 +121,7 @@ npm run desktop:integrate:linux -- "$HOME/Applications/Aura Player.AppImage"
 sudo apt install ./release/*.deb
 ```
 
-اگر چند فایل DEB در پوشه وجود دارد، نام فایل موردنظر را به‌جای wildcard قرار بده. DEB برای Fedora نیست؛ در Fedora از AppImage استفاده کن.
+اگر چند فایل DEB در پوشه وجود دارد، نام فایل موردنظر را به‌جای wildcard قرار بده. DEB برای Fedora نیست؛ در Fedora از RPM استفاده کن.
 
 ## 3) ساخت Windows Setup بدون نصب ابزار روی کامپیوتر توسعه‌دهنده
 
