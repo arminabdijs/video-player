@@ -36,7 +36,7 @@ test('Fedora CI builds in Fedora and validates the installed RPM', () => {
   assert.match(workflow, /\$NODE_ROOT:\/node:ro/);
   assert.match(workflow, /rpmfusion-free-release-44/);
   assert.match(workflow, /mpv-devel/);
-  assert.match(workflow, /SDL2-devel/);
+  assert.match(workflow, /sdl2-compat-devel/);
   assert.match(workflow, /rpm-build/);
   assert.match(workflow, /npm run desktop:dist:fedora/);
   assert.match(workflow, /dnf -y install "\$package_file"/);
