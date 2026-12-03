@@ -1,0 +1,80 @@
+name: Fedora RPM installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fedora-rpm:
+    name: Fedora 44 x86_64 RPM (LGPL native codecs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build, install and validate inside Fedora 44
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ROOT="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --volume "$NODE_ROOT:/node:ro" \
+            --workdir /workspace \
+            --env PATH="/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            fedora:44 bash -euc '
+              dnf -y install \
+                git gcc gcc-c++ make yasm nasm cmake meson ninja-build autoconf automake libtool pkgconf-pkg-config \
+                alsa-lib-devel pipewire-devel pulseaudio-libs-devel \
+                libX11-devel libXext-devel libXrandr-devel libXv-devel libXScrnSaver-devel libXpresent-devel libXfixes-devel \
+                libva-devel libvdpau-devel libdrm-devel mesa-libGL-devel libglvnd-devel libepoxy-devel \
+                wayland-devel wayland-protocols-devel libxkbcommon-devel \
+                fribidi-devel freetype-devel fontconfig-devel harfbuzz-devel libjpeg-turbo-devel lcms2-devel \
+                gnutls-devel zlib-devel bzip2-devel xz-devel sdl2-compat-devel \
+                rpm rpm-build desktop-file-utils libxcrypt-compat
+              node --version
+              npm --version
+              npm ci --no-audit --no-fund
+              npm run desktop:dist:fedora
+
+              package_file=$(find release -maxdepth 1 -type f -name "*.rpm" -print -quit)
+              source_archive=$(find release -maxdepth 1 -type f -name "*-Source.tar.xz" -print -quit)
+              test -n "$package_file"
+              test -n "$source_archive"
+              package_name=$(rpm -qp --qf "%{NAME}" "$package_file")
+              dnf -y install "$package_file"
+              rpm -q "$package_name"
+
+              desktop_file=$(rpm -ql "$package_name" | grep -E "/usr/share/applications/.*[.]desktop$" | head -n 1)
+              test -n "$desktop_file"
+              desktop-file-validate "$desktop_file"
+
+              native_host=$(rpm -ql "$package_name" | grep -E "/resources/native/aura-mpv-frame-host$" | head -n 1)
+              test -n "$native_host"
+              native_dir=$(dirname "$native_host")
+              LD_LIBRARY_PATH="$native_dir/lib" ldd "$native_host" | tee /tmp/aura-native-ldd.txt
+              if grep -q "not found" /tmp/aura-native-ldd.txt; then
+                echo "Bundled libmpv/FFmpeg runtime has unresolved shared libraries."
+                exit 1
+              fi
+
+              rpm -qpR "$package_file"
+              xz -t "$source_archive"
+              tar -tJf "$source_archive" >/dev/null
+            '
+      - name: Upload Fedora RPM and matching LGPL source
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Fedora-x86_64-RPM
+          path: |
+            release/*.rpm
+            release/*-Source.tar.xz
+          if-no-files-found: error
+          compression-level: 0
