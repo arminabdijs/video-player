@@ -40,8 +40,8 @@ test('one current-host command is available for Linux and Windows installers', (
   assert.match(currentBuilder, /Setup-.*x64/);
 });
 
-test('Linux release creates AppImage and DEB; Windows release creates NSIS Setup only', () => {
-  assert.deepEqual(pkg.build.linux.target.map((x) => x.target), ['AppImage', 'deb']);
+test('Linux release exposes AppImage, DEB and Fedora RPM; Windows release creates NSIS Setup only', () => {
+  assert.deepEqual(pkg.build.linux.target.map((x) => x.target), ['AppImage', 'deb', 'rpm']);
   assert.deepEqual(pkg.build.win.target.map((x) => x.target), ['nsis']);
   assert.equal(pkg.build.win.artifactName, '${productName}-Setup-${version}-${arch}.${ext}');
   assert.equal(pkg.scripts['desktop:dist:windows:setup'], 'electron-builder --win nsis --publish never');
