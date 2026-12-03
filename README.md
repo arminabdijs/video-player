@@ -10,7 +10,7 @@
 |---|---|---|
 | Fedora | `*.rpm` | نصب بومی با DNF؛ ثبت در منوی GNOME و association فایل‌های رسانه‌ای |
 | Debian / Ubuntu | `*.deb` یا `*.AppImage` | نصب با APT یا اجرای AppImage |
-| Windows 10/11 x64 | `Aura Player-Setup-2.5.13-x64.exe` | Setup مرحله‌ای NSIS |
+| Windows 10/11 x64 | `Aura Player-Setup-2.5.27-x64.exe` | Setup مرحله‌ای NSIS |
 
 کاربر نهایی فقط به فایل نصب سیستم خودش نیاز دارد؛ Node.js، CMake، Visual Studio و SDKهای توسعه فقط برای **ساخت** برنامه لازم‌اند.
 
@@ -58,7 +58,8 @@ npm run desktop:dist:fedora
 ```bash
 sudo dnf install ./release/*.rpm
 sudo dnf upgrade ./release/*.rpm
-sudo dnf remove 'aura-player*'
+package_name=$(rpm -qp --qf '%{NAME}' release/*.rpm)
+sudo dnf remove "$package_name"
 ```
 
 برای حذف دقیق نام بسته را ببین:
@@ -93,14 +94,14 @@ find release -maxdepth 1 -type f \( -iname '*.AppImage' -o -iname '*.deb' \) -pr
 
 ```bash
 sudo dnf install -y fuse-libs
-chmod +x "release/Aura Player-2.5.13-linux-x64.AppImage"
-"release/Aura Player-2.5.13-linux-x64.AppImage"
+chmod +x "release/Aura Player-2.5.27-linux-x64.AppImage"
+"release/Aura Player-2.5.27-linux-x64.AppImage"
 ```
 
 اگر FUSE نصب نمی‌کنی، روش جایگزین:
 
 ```bash
-"release/Aura Player-2.5.13-linux-x64.AppImage" --appimage-extract-and-run
+"release/Aura Player-2.5.27-linux-x64.AppImage" --appimage-extract-and-run
 ```
 
 ### افزودن آیکون به منوی GNOME و Dock
@@ -109,7 +110,7 @@ AppImage را به محل ثابت منتقل کن و از ریشهٔ پروژه
 
 ```bash
 mkdir -p "$HOME/Applications"
-install -Dm755 "release/Aura Player-2.5.13-linux-x64.AppImage" "$HOME/Applications/Aura Player.AppImage"
+install -Dm755 "release/Aura Player-2.5.27-linux-x64.AppImage" "$HOME/Applications/Aura Player.AppImage"
 npm run desktop:integrate:linux -- "$HOME/Applications/Aura Player.AppImage"
 ```
 
@@ -133,7 +134,7 @@ sudo apt install ./release/*.deb
 2. در GitHub وارد تب **Actions** شو.
 3. Workflow با نام **Windows installer** را انتخاب کن.
 4. **Run workflow** را اجرا کن.
-5. پس از موفقیت job ویندوز، Artifact با نام `Aura-Player-Windows-Setup-x64` را دانلود کن. داخل آن فایل `Aura Player-Setup-2.5.13-x64.exe` قرار می‌گیرد.
+5. پس از موفقیت job ویندوز، Artifact با نام `Aura-Player-Windows-Setup-x64` را دانلود کن. داخل آن فایل `Aura Player-Setup-2.5.27-x64.exe` قرار می‌گیرد.
 
 Workflow از نسخهٔ رسمی LGPL ویندوزی libmpv استفاده می‌کند و SHA-256 آرشیو SDK را قبل از استخراج بررسی می‌کند. SDL2 و ابزارهای کامپایل در Windows runner آماده می‌شوند؛ DLLهای runtime موردنیاز در `native/dist` جمع‌آوری و داخل Setup قرار می‌گیرند. Node، CMake، MinGW، Visual Studio، MPV و SDL2 ابزارهای ساخت هستند، نه پیش‌نیاز کاربر نهایی.
 
@@ -145,7 +146,7 @@ Workflow از نسخهٔ رسمی LGPL ویندوزی libmpv استفاده می
 
 برای کاربر نهایی فقط Setup لازم است؛ Node.js، npm، CMake، MinGW، Visual Studio، SDL2، libmpv و FFmpeg به‌صورت جداگانه نصب نمی‌شوند. برنامه موتور و DLLهای runtime خود را از پوشهٔ resources خودش بارگذاری می‌کند. درایور گرافیک/صوت و مؤلفه‌های سیستمی ویندوز همچنان متعلق به خود ویندوز هستند.
 
-1. روی `Aura Player-Setup-2.5.13-x64.exe` دوبار کلیک کن.
+1. روی `Aura Player-Setup-2.5.27-x64.exe` دوبار کلیک کن.
 2. اجازهٔ Administrator را تأیید کن.
 3. مسیر نصب را انتخاب و Install را بزن.
 4. برنامه در Start Menu و در صورت فعال‌بودن گزینه، روی Desktop میانبر خواهد داشت.
