@@ -36,30 +36,9 @@ jobs:
           dnf -y install release/*.rpm
           package_name=$(rpm -qp --qf '%{NAME}' release/*.rpm)
           rpm -q "$package_name"
-          rpm -ql "$package_name" | grep -E '/usr/share/applications/.*\.desktop
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aura-Player-Fedora-x86_64-RPM
-          path: release/*.rpm
-          if-no-files-found: error
-          compression-level: 0
-
-          rpm -ql "$package_name" | grep -E '/resources/native/aura-mpv-frame-host
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aura-Player-Fedora-x86_64-RPM
-          path: release/*.rpm
-          if-no-files-found: error
-          compression-level: 0
-
-          desktop_file=$(rpm -ql "$package_name" | grep -E '/usr/share/applications/.*\.desktop
-        uses: actions/upload-artifact@v4
-        with:
-          name: Aura-Player-Fedora-x86_64-RPM
-          path: release/*.rpm
-          if-no-files-found: error
-          compression-level: 0
- | head -n 1)
+          rpm -ql "$package_name" | grep -E '/usr/share/applications/.*[.]desktop$'
+          rpm -ql "$package_name" | grep -E '/resources/native/aura-mpv-frame-host$'
+          desktop_file=$(rpm -ql "$package_name" | grep -E '/usr/share/applications/.*[.]desktop$' | head -n 1)
           desktop-file-validate "$desktop_file"
       - name: Upload Fedora RPM
         uses: actions/upload-artifact@v4
