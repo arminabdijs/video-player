@@ -23,6 +23,7 @@ test('Fedora builds pinned LGPL sources and does not inherit GPL/nonfree FFmpeg 
   assert.match(releaseBuilder, /v0\.42\.0/);
   assert.match(releaseBuilder, /n9\.0\.2/);
   assert.match(releaseBuilder, /v7\.387\.0/);
+  assert.match(releaseBuilder, /submodule update --init --recursive/);
   assert.match(releaseBuilder, /841c52561c39df6767e3948efa8e5307efb11f1f/);
   assert.match(releaseBuilder, /--disable-gpl/);
   assert.match(releaseBuilder, /--disable-nonfree/);
