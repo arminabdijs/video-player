@@ -3,7 +3,7 @@
   "productName": "Aura Player",
   "version": "2.5.27",
   "private": true,
-  "description": "Aura Player Linux AppImage/DEB and Windows x64 NSIS setup installers with bundled native libmpv runtime",
+  "description": "Aura Player native Fedora RPM, Linux AppImage/DEB and Windows x64 NSIS setup installers with bundled native libmpv runtime",
   "main": "desktop/main.cjs",
   "scripts": {
     "codec:diagnose": "node scripts/codec-diagnostics.cjs",
@@ -18,7 +18,9 @@
     "native:build": "node scripts/build-native-engine.cjs",
     "desktop:integrate:linux": "node scripts/integrate-linux-desktop.cjs",
     "desktop:dist:windows:setup": "electron-builder --win nsis --publish never",
-    "desktop:dist:current": "node scripts/build-current-installer.cjs"
+    "desktop:dist:current": "node scripts/build-current-installer.cjs",
+    "desktop:dist:fedora": "npm test && npm run native:build && node scripts/build-fedora-rpm.cjs",
+    "desktop:dist:rpm": "npm run desktop:dist:fedora"
   },
   "devDependencies": {
     "electron": "45.3.2",
@@ -163,6 +165,12 @@
         },
         {
           "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "rpm",
           "arch": [
             "x64"
           ]
