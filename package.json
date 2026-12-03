@@ -216,6 +216,20 @@
           "StartupNotify": "true",
           "StartupWMClass": "info.arminabdi.aura-player"
         }
+      },
+      "rpm": {
+        "depends": [
+          "gtk3",
+          "libnotify",
+          "nss",
+          "libXScrnSaver",
+          "(libXtst or libXtst6)",
+          "xdg-utils",
+          "at-spi2-core",
+          "(libuuid or libuuid1)"
+        ],
+        "compression": "xz",
+        "packageCategory": "Applications/Multimedia"
       }
     },
     "beforePack": "scripts/electron-before-pack.cjs",
