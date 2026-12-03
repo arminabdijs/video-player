@@ -33,6 +33,8 @@ test('Fedora RPM build validates native runtime and RPM metadata before reportin
 test('Fedora CI uses a Fedora build environment and publishes only RPM artifacts', () => {
   assert.match(workflow, /container:\s*\n\s*image: fedora:44/);
   assert.match(workflow, /rpmfusion-free-release-44/);
+  assert.match(workflow, /actions\\/setup-node@v4/);
+  assert.match(workflow, /--volume \\"\\$NODE_ROOT:\\/node:ro\\"/);
   assert.match(workflow, /mpv-devel/);
   assert.match(workflow, /SDL2-devel/);
   assert.match(workflow, /rpm-build/);
