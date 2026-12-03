@@ -143,14 +143,14 @@ for component in mpv ffmpeg libplacebo libass; do
     -cf - . | tar -C "$SOURCE_TREE/$component" -xf -
 done
 mkdir -p "$SOURCE_TREE/mpv-build"
-cp -a "$BUILD_ROOT/README.rst" "$BUILD_ROOT/build" "$BUILD_ROOT/install" "$BUILD_ROOT/update" "$BUILD_ROOT/scripts" "$SOURCE_TREE/mpv-build/"
+cp -a "$BUILD_ROOT/README.rst" "$BUILD_ROOT/build" "$BUILD_ROOT/install" "$BUILD_ROOT/update" "$BUILD_ROOT/clean" "$BUILD_ROOT/uninstall" "$BUILD_ROOT/scripts" "$SOURCE_TREE/mpv-build/"
 cp -a "$BUILD_ROOT"/use-* "$SOURCE_TREE/mpv-build/"
 cp "$BUILD_ROOT/ffmpeg_options" "$BUILD_ROOT/mpv_options" "$SOURCE_TREE/mpv-build/"
 cp "$LICENSE_DIR/BUILD-MANIFEST.txt" "$SOURCE_TREE/BUILD-MANIFEST.txt"
 cp "$ROOT/scripts/build-fedora-release.sh" "$SOURCE_TREE/build-fedora-release.sh"
 
 SOURCE_ARCHIVE="$ROOT/release/Aura-Player-Fedora-$APP_VERSION-Source.tar.xz"
-tar -C "$BUILD_ROOT" --exclude=source-offer -cf - source-offer | xz -T0 -6 > "$SOURCE_ARCHIVE"
+tar -C "$BUILD_ROOT" -cf - source-offer | xz -T0 -6 > "$SOURCE_ARCHIVE"
 rm -rf "$SOURCE_TREE"
 
 node "$ROOT/scripts/build-fedora-rpm.cjs"
