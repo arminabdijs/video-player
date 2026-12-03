@@ -33,6 +33,13 @@ git clone --depth 1 --branch v7.387.0 https://github.com/haasn/libplacebo.git "$
 git clone --filter=blob:none https://github.com/libass/libass.git "$BUILD_ROOT/libass"
 git -C "$BUILD_ROOT/libass" checkout --detach 841c52561c39df6767e3948efa8e5307efb11f1f
 
+# Several upstream projects keep required build helpers (for example glad)
+# in pinned Git submodules. Initialize every pinned submodule before Meson.
+for component in mpv ffmpeg libplacebo libass; do
+  printf '[Aura Player] Initializing %s submodules...\n' "$component"
+  git -C "$BUILD_ROOT/$component" submodule update --init --recursive
+done
+
 cd "$BUILD_ROOT"
 
 # mpv-build's defaults enable FFmpeg GPL code and static FFmpeg. Override those
