@@ -27,12 +27,13 @@ mkdir -p "$(dirname "$BUILD_ROOT")"
 git clone --filter=blob:none https://github.com/mpv-player/mpv-build.git "$BUILD_ROOT"
 git -C "$BUILD_ROOT" checkout --detach 9443097290e82008f26f1597590926c63e7ae053
 
+git clone --depth 1 --branch v0.42.0 https://github.com/mpv-player/mpv.git "$BUILD_ROOT/mpv"
+git clone --depth 1 --branch n9.0.2 https://github.com/FFmpeg/FFmpeg.git "$BUILD_ROOT/ffmpeg"
+git clone --depth 1 --branch v7.387.0 https://github.com/haasn/libplacebo.git "$BUILD_ROOT/libplacebo"
+git clone --filter=blob:none https://github.com/libass/libass.git "$BUILD_ROOT/libass"
+git -C "$BUILD_ROOT/libass" checkout --detach 841c52561c39df6767e3948efa8e5307efb11f1f
+
 cd "$BUILD_ROOT"
-./use-mpv-custom v0.42.0
-./use-ffmpeg-custom n9.0.2
-./use-libplacebo-custom v7.387.0
-./use-libass-custom 841c52561c39df6767e3948efa8e5307efb11f1f
-./update --skip-selfupdate
 
 # mpv-build's defaults enable FFmpeg GPL code and static FFmpeg. Override those
 # options: FFmpeg remains LGPL, shared, replaceable, and included in the RPM.
