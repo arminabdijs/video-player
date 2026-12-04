@@ -1472,20 +1472,25 @@ function resetPosterQueue() {
   activePosterCleanup?.();
 }
 
-function loadPosterForCard(card, file) {
+async function loadPosterForCard(card, file) {
   if (window.auraDesktop?.isDesktop && typeof window.auraDesktop.generateEmbeddedMpvThumbnail === 'function') {
-    return loadNativePosterForCard(card, file);
+    // Prefer the bundled libmpv decoder for broad format coverage, but do not
+    // leave every library card blank if the native GL helper cannot initialize.
+    const nativeLoaded = await loadNativePosterForCard(card, file);
+    if (nativeLoaded) return true;
   }
+  // Chromium can still provide posters for its supported formats when the
+  // native thumbnail process is unavailable (for example, on a GL/XWayland issue).
   return loadBrowserPosterForCard(card, file);
 }
 
 async function loadNativePosterForCard(card, file) {
   const wrapper = card?.querySelector('.poster-thumb-wrapper');
-  if (!wrapper || !file) return;
+  if (!wrapper || !file) return false;
   const generation = posterGenerationToken;
   try {
     const filePath = card._videoPath || window.auraDesktop.getPathForFile(file);
-    if (!filePath) return;
+    if (!filePath) return false;
     // Use the same bundled libmpv/FFmpeg decoder as playback. Chromium's
     // HTMLVideoElement cannot create posters for every HEVC/MXF/transport-stream file.
     const poster = await window.auraDesktop.generateEmbeddedMpvThumbnail(filePath, 1.0);
@@ -1505,7 +1510,7 @@ async function loadNativePosterForCard(card, file) {
     canvas.className = 'poster-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     const context = canvas.getContext('2d', { alpha: false, desynchronized: true });
-    if (!context) return;
+    if (!context) return false;
     context.putImageData(new ImageData(pixels, poster.width, poster.height), 0, 0);
 
     if (generation !== posterGenerationToken || !card.isConnected) return;
@@ -1513,9 +1518,11 @@ async function loadNativePosterForCard(card, file) {
     wrapper.querySelector('.poster-canvas')?.remove();
     wrapper.appendChild(canvas);
     rememberPoster(card);
+    return true;
   } catch (error) {
-    // Unsupported or damaged files retain the placeholder; the library UI must stay responsive.
-    console.debug('[Aura Player] Native thumbnail unavailable:', error?.message || error);
+    // The renderer remains responsive and the browser decoder gets a chance.
+    console.debug('[Aura Player] Native thumbnail unavailable; trying browser decoder:', error?.message || error);
+    return false;
   }
 }
 
