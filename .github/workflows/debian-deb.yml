@@ -57,7 +57,7 @@ jobs:
             debian:trixie-slim bash -euc '
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
-              apt-get install -y --no-install-recommends desktop-file-utils python3
+              apt-get install -y --no-install-recommends desktop-file-utils python3 xvfb xauth ffmpeg libgl1-mesa-dri
               deb_file=$(find release -maxdepth 1 -type f -name "*.deb" -print -quit)
               test -n "$deb_file"
               package_name=$(dpkg-deb -f "$deb_file" Package)
@@ -93,6 +93,28 @@ jobs:
               report = json.load(stream)
           assert isinstance(report.get("missingRequired"), list), report
           assert not report["missingRequired"], report
+          PY
+
+              # Exercise the actual poster path in a clean, headless Debian runtime.
+              ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc=size=320x180:rate=25 \
+                -t 2 -c:v mpeg4 -pix_fmt yuv420p -an -y /tmp/aura-thumbnail-test.mp4
+              LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$native_dir/lib" \
+                xvfb-run -a -s "-screen 0 1280x720x24" "$native_host" \
+                --thumbnail --file /tmp/aura-thumbnail-test.mp4 --start 1 --width 320 --height 180 \
+                > /tmp/aura-thumbnail-test.rgba 2> /tmp/aura-thumbnail-test.log
+              python3 - <<PY
+          import os
+          import struct
+          path = "/tmp/aura-thumbnail-test.rgba"
+          data = open(path, "rb").read()
+          assert len(data) >= 24, "Thumbnail helper returned no frame: " + open("/tmp/aura-thumbnail-test.log", encoding="utf-8", errors="replace").read()
+          magic, width, height, stride, pixel_bytes, sequence = struct.unpack_from("<6I", data)
+          assert magic == 0x41525541, hex(magic)
+          assert width > 0 and height > 0, (width, height)
+          assert stride == width * 4, (stride, width)
+          assert pixel_bytes == stride * height, (pixel_bytes, stride, height)
+          assert len(data) == 24 + pixel_bytes, (len(data), pixel_bytes)
+          print("Native thumbnail smoke test passed:", width, "x", height)
           PY
 
               apt-get remove --purge -y "$package_name"
