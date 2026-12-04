@@ -33,6 +33,9 @@ test('Debian builder targets Trixie amd64 and declares its runtime dependencies'
   assert.match(builder, /libatspi2\.0-0t64/);
   assert.match(builder, /libxcb-render0/);
   assert.match(builder, /libxcb-dri3-0/);
+  assert.match(builder, /libxcb-xkb1/);
+  assert.match(builder, /libxcb-cursor0/);
+  assert.match(builder, /libxshmfence1/);
   assert.match(builder, /libpipewire-0\.3-0t64/);
   assert.match(builder, /Architecture !== 'amd64'/);
   assert.match(builder, /runtime-manifest\.json/);
