@@ -43,6 +43,8 @@ test('native helper can decode a single poster frame without Chromium video deco
   const preload = read('desktop/preload.cjs');
   const script = read('scripts/script.js');
   assert.match(source, /--thumbnail/);
+  assert.match(source, /setOption\("vd-lavc-threads", lowPowerDevice \? "2" : "0"\)/);
+  assert.doesNotMatch(source, /setOption\("hwdec-threads"/);
   assert.match(source, /decoding native poster frame/);
   assert.match(host, /async generateThumbnail\(/);
   assert.match(host, /'--thumbnail'/);
