@@ -1472,32 +1472,26 @@ function resetPosterQueue() {
   activePosterCleanup?.();
 }
 
-async function loadPosterForCard(card, file) {
-  // Match desktop playback's browser-first strategy. Common formats can get a
-  // poster without starting a second native process or allocating an OpenGL context.
-  const browserLoaded = await loadBrowserPosterForCard(card, file);
-  if (browserLoaded) return true;
-
-  // Use bundled libmpv for formats Chromium cannot decode (HEVC, MXF, TS, etc.).
+function loadPosterForCard(card, file) {
   if (window.auraDesktop?.isDesktop && typeof window.auraDesktop.generateEmbeddedMpvThumbnail === 'function') {
     return loadNativePosterForCard(card, file);
   }
-  return false;
+  return loadBrowserPosterForCard(card, file);
 }
 
 async function loadNativePosterForCard(card, file) {
   const wrapper = card?.querySelector('.poster-thumb-wrapper');
-  if (!wrapper || !file) return false;
+  if (!wrapper || !file) return;
   const generation = posterGenerationToken;
   try {
     const filePath = card._videoPath || window.auraDesktop.getPathForFile(file);
-    if (!filePath) return false;
+    if (!filePath) return;
     // Use the same bundled libmpv/FFmpeg decoder as playback. Chromium's
     // HTMLVideoElement cannot create posters for every HEVC/MXF/transport-stream file.
     const poster = await window.auraDesktop.generateEmbeddedMpvThumbnail(filePath, 1.0);
     if (generation !== posterGenerationToken || !card.isConnected || !poster?.data ||
         !Number.isInteger(poster.width) || !Number.isInteger(poster.height) ||
-        poster.width < 1 || poster.height < 1 || poster.width > 640 || poster.height > 360) return false;
+        poster.width < 1 || poster.height < 1 || poster.width > 640 || poster.height > 360) return;
 
     const binary = atob(poster.data);
     const expectedBytes = poster.width * poster.height * 4;
@@ -1511,19 +1505,17 @@ async function loadNativePosterForCard(card, file) {
     canvas.className = 'poster-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     const context = canvas.getContext('2d', { alpha: false, desynchronized: true });
-    if (!context) return false;
+    if (!context) return;
     context.putImageData(new ImageData(pixels, poster.width, poster.height), 0, 0);
 
-    if (generation !== posterGenerationToken || !card.isConnected) return false;
+    if (generation !== posterGenerationToken || !card.isConnected) return;
     wrapper.querySelector('.poster-placeholder')?.remove();
     wrapper.querySelector('.poster-canvas')?.remove();
     wrapper.appendChild(canvas);
     rememberPoster(card);
-    return true;
   } catch (error) {
-    // The renderer remains responsive and the browser decoder gets a chance.
-    console.debug('[Aura Player] Native thumbnail unavailable; trying browser decoder:', error?.message || error);
-    return false;
+    // Unsupported or damaged files retain the placeholder; the library UI must stay responsive.
+    console.debug('[Aura Player] Native thumbnail unavailable:', error?.message || error);
   }
 }
 
@@ -1548,7 +1540,6 @@ function loadBrowserPosterForCard(card, file) {
     const generation = posterGenerationToken;
 
     let finished = false;
-    let posterRendered = false;
     let timeoutId = 0;
 
     function cleanup() {
@@ -1575,7 +1566,7 @@ function loadBrowserPosterForCard(card, file) {
 
       posterVideo.remove();
 
-      resolve(posterRendered);
+      resolve();
     }
 
     function renderFrame() {
@@ -1640,7 +1631,6 @@ function loadBrowserPosterForCard(card, file) {
 
         wrapper.appendChild(canvas);
         rememberPoster(card);
-        posterRendered = true;
       } catch {
         // Keep default placeholder.
       } finally {
