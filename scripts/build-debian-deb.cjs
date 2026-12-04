@@ -72,6 +72,12 @@ const DEB_DEPENDENCIES = [
   'libpulse0',
   'libpipewire-0.3-0t64',
   'libjack-jackd2-0',
+  // Required by the Debian FFmpeg/libmpv runtime and installed automatically by APT.
+  'libmujs3',
+  'libavdevice61',
+  'liblua5.2-0',
+  'libsndio7.0',
+  'libsixel1',
 ];
 
 function fail(message) {
