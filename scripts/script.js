@@ -1473,15 +1473,16 @@ function resetPosterQueue() {
 }
 
 async function loadPosterForCard(card, file) {
+  // Match desktop playback's browser-first strategy. Common formats can get a
+  // poster without starting a second native process or allocating an OpenGL context.
+  const browserLoaded = await loadBrowserPosterForCard(card, file);
+  if (browserLoaded) return true;
+
+  // Use bundled libmpv for formats Chromium cannot decode (HEVC, MXF, TS, etc.).
   if (window.auraDesktop?.isDesktop && typeof window.auraDesktop.generateEmbeddedMpvThumbnail === 'function') {
-    // Prefer the bundled libmpv decoder for broad format coverage, but do not
-    // leave every library card blank if the native GL helper cannot initialize.
-    const nativeLoaded = await loadNativePosterForCard(card, file);
-    if (nativeLoaded) return true;
+    return loadNativePosterForCard(card, file);
   }
-  // Chromium can still provide posters for its supported formats when the
-  // native thumbnail process is unavailable (for example, on a GL/XWayland issue).
-  return loadBrowserPosterForCard(card, file);
+  return false;
 }
 
 async function loadNativePosterForCard(card, file) {
@@ -1547,6 +1548,7 @@ function loadBrowserPosterForCard(card, file) {
     const generation = posterGenerationToken;
 
     let finished = false;
+    let posterRendered = false;
     let timeoutId = 0;
 
     function cleanup() {
@@ -1573,7 +1575,7 @@ function loadBrowserPosterForCard(card, file) {
 
       posterVideo.remove();
 
-      resolve();
+      resolve(posterRendered);
     }
 
     function renderFrame() {
@@ -1638,6 +1640,7 @@ function loadBrowserPosterForCard(card, file) {
 
         wrapper.appendChild(canvas);
         rememberPoster(card);
+        posterRendered = true;
       } catch {
         // Keep default placeholder.
       } finally {
