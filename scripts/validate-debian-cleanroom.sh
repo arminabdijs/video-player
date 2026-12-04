@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 fail() {
@@ -12,14 +12,14 @@ fail() {
 if [[ ! -f /etc/os-release ]]; then fail '/etc/os-release is missing.'; fi
 . /etc/os-release
 [[ "$ID" == debian && "$VERSION_ID" == 13 && "$VERSION_CODENAME" == trixie ]] ||
-  fail "Expected Debian 13 Trixie; got ID=$ID VERSION_ID=$VERSION_ID CODENAME=\${VERSION_CODENAME:-unknown}."
+  fail "Expected Debian 13 Trixie; got ID=$ID VERSION_ID=$VERSION_ID CODENAME=${VERSION_CODENAME:-unknown}."
 [[ "$(dpkg --print-architecture)" == amd64 ]] || fail 'The package must be validated on amd64.'
 
-DEB_FILE="\${1:-}"
+DEB_FILE="${1:-}"
 if [[ -z "$DEB_FILE" ]]; then
   mapfile -t CANDIDATES < <(find release -maxdepth 1 -type f -name '*.deb' -print)
-  [[ "\${#CANDIDATES[@]}" -eq 1 ]] || fail "Expected exactly one DEB in release/, found \${#CANDIDATES[@]}."
-  DEB_FILE="\${CANDIDATES[0]}"
+  [[ "${#CANDIDATES[@]}" -eq 1 ]] || fail "Expected exactly one DEB in release/, found ${#CANDIDATES[@]}."
+  DEB_FILE="${CANDIDATES[0]}"
 fi
 [[ -f "$DEB_FILE" ]] || fail "Installer file does not exist: $DEB_FILE"
 DEB_FILE="$(realpath "$DEB_FILE")"
@@ -43,9 +43,9 @@ EXPECTED_VERSION="$(python3 -c 'import json; print(json.load(open("package.json"
 
 printf '[Aura Player] Installing %s %s (%s) with APT-resolved dependencies.\n' "$PACKAGE" "$VERSION" "$ARCH"
 apt-get install -y --no-install-recommends "$DEB_FILE"
-[[ "$(dpkg-query -W -f='\${Status}' "$PACKAGE")" == 'install ok installed' ]] ||
+[[ "$(dpkg-query -W -f='${Status}' "$PACKAGE")" == 'install ok installed' ]] ||
   fail 'APT did not leave the application in the installed state.'
-[[ "$(dpkg-query -W -f='\${Version}' "$PACKAGE")" == "$VERSION" ]] ||
+[[ "$(dpkg-query -W -f='${Version}' "$PACKAGE")" == "$VERSION" ]] ||
   fail 'Installed package version differs from the DEB metadata.'
 
 APP_ROOT='/opt/Aura Player'
