@@ -57,6 +57,7 @@ test('Debian build script is restricted to Debian 13 and runs the full validatio
     const syntax = spawnSync('bash', ['-n', releaseBuilderPath], { encoding: 'utf8' });
     assert.equal(syntax.status, 0, syntax.stderr);
   }
+});
 
 test('Debian license collector maps every bundled shared library to its Debian copyright notice', () => {
   assert.match(licenseCollector, /ldconfig/);
