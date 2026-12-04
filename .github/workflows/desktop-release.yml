@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   windows:
+    if: github.event_name != 'pull_request' || github.head_ref != 'rebuild/debian13-installer-2.5.30'
     name: Windows NSIS Setup (x64, self-contained)
     runs-on: windows-latest
     steps:
