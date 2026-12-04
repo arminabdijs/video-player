@@ -22,6 +22,20 @@ test('Debian has a separate DEB-only native release command', () => {
   assert.ok(packageJson.build.extraResources.some((entry) => entry.from === 'native/dist' && entry.to === 'native'));
 });
 
+
+test('Debian desktop entry uses the exact icon basename installed by electron-builder', () => {
+  assert.equal(packageJson.build.linux.desktop.entry.Icon, packageJson.name);
+  assert.equal(packageJson.build.linux.icon, 'assets/icons/linux');
+  assert.match(packageJson.build.linux.desktop.entry.StartupWMClass, /^info\\.arminabdi\\.aura-player$/);
+});
+
+test('Linux afterPack does not place system hicolor icons inside /opt application payload', () => {
+  const afterPack = fs.readFileSync(path.join(root, 'scripts', 'electron-after-pack.cjs'), 'utf8');
+  assert.match(afterPack, /path\.join\(context\.appOutDir, '\.DirIcon'\)/);
+  assert.match(afterPack, /path\.join\(context\.appOutDir, 'aura-player\.png'\)/);
+  assert.doesNotMatch(afterPack, /context\.appOutDir, 'usr', 'share', 'icons'/);
+});
+
 test('Debian builder targets Trixie amd64 and declares its runtime dependencies', () => {
   assert.match(builder, /codename !== 'trixie'/);
   assert.match(builder, /target: 'deb'/);
