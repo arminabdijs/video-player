@@ -859,7 +859,8 @@ int main(int argc, char **argv) {
     setOption("hwdec", "auto-safe");
 #endif
     setOption("hwdec-software-fallback", "yes");
-    setOption("hwdec-threads", lowPowerDevice ? "2" : "0");
+    // Limit FFmpeg software decoder workers on low-power systems. libmpv has no hwdec-threads option.
+    setOption("vd-lavc-threads", lowPowerDevice ? "2" : "0");
 
     // High-quality, color-managed output. The renderer now performs final
     // viewport scaling itself, so the high-quality scaler is applied to both
