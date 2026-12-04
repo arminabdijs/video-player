@@ -203,13 +203,15 @@ function build() {
   config.linux = {
     ...config.linux,
     target: [{ target: 'deb', arch: ['x64'] }],
-    deb: {
-      ...(config.linux.deb || {}),
-      depends: DEB_DEPENDENCIES,
-      compression: 'xz',
-      priority: 'optional',
-      packageCategory: 'video',
-    },
+  };
+  // electron-builder v26 expects Debian-specific settings at the top-level
+  // "deb" key, not nested inside "linux".
+  config.deb = {
+    ...(config.deb || {}),
+    depends: DEB_DEPENDENCIES,
+    compression: 'xz',
+    priority: 'optional',
+    packageCategory: 'video',
   };
   fs.writeFileSync(GENERATED_CONFIG, JSON.stringify(config, null, 2) + '\n');
   try {
