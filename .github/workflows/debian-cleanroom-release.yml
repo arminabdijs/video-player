@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - rebuild/debian13-installer-2.5.30
+  pull_request:
+    branches:
+      - feat/debian-deb-installer
 
 permissions:
   contents: read
