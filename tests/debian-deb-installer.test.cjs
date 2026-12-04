@@ -36,6 +36,15 @@ test('Linux afterPack does not place system hicolor icons inside /opt applicatio
   assert.doesNotMatch(afterPack, /context\.appOutDir, 'usr', 'share', 'icons'/);
 });
 
+
+test('Web UI declares standard favicon and touch icon variants from the shared brand assets', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /rel="icon" type="image\\/png" sizes="16x16"/);
+  assert.match(html, /rel="icon" type="image\\/png" sizes="32x32"/);
+  assert.match(html, /rel="shortcut icon"/);
+  assert.match(html, /rel="apple-touch-icon"/);
+});
+
 test('Debian builder targets Trixie amd64 and declares its runtime dependencies', () => {
   assert.match(builder, /codename !== 'trixie'/);
   assert.match(builder, /target: 'deb'/);
