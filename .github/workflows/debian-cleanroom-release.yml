@@ -72,6 +72,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          # The DEB is created by root inside Docker; return ownership to the runner before writing checksums.
+          sudo chown -R "$(id -u):$(id -g)" release
           cd release
           sha256sum ./*.deb > SHA256SUMS
           cat SHA256SUMS
