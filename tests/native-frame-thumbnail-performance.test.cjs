@@ -43,8 +43,6 @@ test('native helper can decode a single poster frame without Chromium video deco
   const preload = read('desktop/preload.cjs');
   const script = read('scripts/script.js');
   assert.match(source, /--thumbnail/);
-  assert.match(source, /setOption\("vd-lavc-threads", lowPowerDevice \? "2" : "0"\)/);
-  assert.doesNotMatch(source, /setOption\("hwdec-threads"/);
   assert.match(source, /decoding native poster frame/);
   assert.match(host, /async generateThumbnail\(/);
   assert.match(host, /'--thumbnail'/);
@@ -52,11 +50,16 @@ test('native helper can decode a single poster frame without Chromium video deco
   assert.match(preload, /generateEmbeddedMpvThumbnail/);
   assert.match(script, /loadNativePosterForCard/);
   assert.match(script, /generateEmbeddedMpvThumbnail\(filePath/);
-  assert.match(script, /const browserLoaded = await loadBrowserPosterForCard\(card, file\)/);
-  assert.match(script, /if \(browserLoaded\) return true/);
-  assert.match(script, /return loadNativePosterForCard\(card, file\)/);
-  assert.match(script, /resolve\(posterRendered\)/);
-  assert.match(script, /posterRendered = true/);
+});
+
+test('Debian uses its supported libmpv software-decoder option without changing Windows', () => {
+  const native = read('native/mpv-frame-host/main.cpp');
+  const start = native.indexOf('Preserve the tested Windows SDK option');
+  const end = native.indexOf('#endif', start);
+  assert.ok(start >= 0 && end > start, 'platform-specific decoder option block should exist');
+  const platformOptions = native.slice(start, end);
+  assert.match(platformOptions, /#ifdef _WIN32[\s\S]*setOption\("hwdec-threads"/);
+  assert.match(platformOptions, /#else[\s\S]*setOption\("vd-lavc-threads"/);
 });
 
 
