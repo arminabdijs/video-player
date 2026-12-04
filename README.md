@@ -1,4 +1,4 @@
-# Aura Player 2.5.13
+# Aura Player 2.5.27
 
 راهنمای کوتاه ساخت و نصب Aura Player برای **Fedora/Linux، Debian/Ubuntu و Windows 10/11 x64**.
 
@@ -9,8 +9,8 @@
 | سیستم‌عامل | فایل | روش نصب |
 |---|---|---|
 | Fedora | `*.AppImage` | اجرا مستقیم یا یکپارچه‌سازی با GNOME |
-| Debian / Ubuntu | `*.deb` یا `*.AppImage` | نصب با APT یا اجرای AppImage |
-| Windows 10/11 x64 | `Aura Player-Setup-2.5.13-x64.exe` | Setup مرحله‌ای NSIS |
+| Debian 13 (Trixie) | `*.deb` | نصب بومی با APT |
+| Windows 10/11 x64 | `Aura Player-Setup-2.5.27-x64.exe` | Setup مرحله‌ای NSIS |
 
 کاربر نهایی فقط به فایل نصب سیستم خودش نیاز دارد؛ Node.js، CMake، Visual Studio و SDKهای توسعه فقط برای **ساخت** برنامه لازم‌اند.
 
@@ -32,7 +32,44 @@ npm --version
 cmake --version
 ```
 
-### ساخت AppImage و DEB
+### ساخت نصب‌کنندهٔ بومی Debian 13 (DEB)
+
+این مسیر مخصوص Debian 13 (Trixie) و معماری x86_64 است و فقط فایل DEB می‌سازد؛ AppImage یا RPM تولید نمی‌کند. کتابخانهٔ native مبتنی بر libmpv و وابستگی‌های FFmpeg موردنیاز داخل منابع برنامه قرار می‌گیرند. وابستگی‌های پایهٔ گرافیک، Wayland/X11 و صدا توسط APT مدیریت می‌شوند.
+
+پیش‌نیازهای ساخت روی Debian 13:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  ca-certificates cmake gcc g++ make pkg-config ninja-build \
+  dpkg-dev fakeroot desktop-file-utils xz-utils \
+  libmpv-dev libavcodec-extra libsdl2-dev libgl-dev libegl-dev \
+  libx11-dev libxext-dev libxrandr-dev libxss-dev libxpresent-dev libxv-dev \
+  libva-dev libvdpau-dev libdrm-dev libwayland-dev wayland-protocols \
+  libxkbcommon-dev libpulse-dev libpipewire-0.3-dev libasound2-dev \
+  libnss3-dev libsecret-1-dev libgtk-3-dev libatk-bridge2.0-dev \
+  libatk1.0-dev libatspi2.0-dev libuuid1
+```
+
+ساخت:
+
+```bash
+npm ci --no-audit --no-fund
+npm run desktop:dist:deb
+```
+
+خروجی در `release/*.deb` قرار می‌گیرد. نصب، به‌روزرسانی و حذف:
+
+```bash
+sudo apt install ./release/*.deb
+sudo apt install --only-upgrade ./release/*.deb
+sudo apt remove aura-player
+```
+
+CI همین بسته را در یک محیط تمیز Debian 13 نصب می‌کند، وابستگی‌ها، فایل desktop، آیکون، کتابخانه‌های native و Decoderها را می‌سنجد و سپس آن را حذف می‌کند. نسخهٔ ساخته‌شده با ABI دبیان ۱۳ هدف‌گذاری شده و سازگاری با Debian 12 یا پایین‌تر ادعا نمی‌شود.
+
+
+### ساخت خروجی عمومی Linux (AppImage و DEB)
 
 ```bash
 npm install --no-audit --no-fund
@@ -42,7 +79,7 @@ npm run desktop:dist:current
 خروجی‌ها در `release/` ساخته می‌شوند:
 
 - `*.AppImage` برای Fedora و سایر توزیع‌های سازگار Linux x64
-- `*.deb` برای Debian و Ubuntu x64
+- `*.deb` برای ساخت عمومی مبتنی بر electron-builder؛ برای Debian 13 از دستور اختصاصی بالا استفاده کن
 
 فهرست‌کردن خروجی‌ها:
 
@@ -54,14 +91,14 @@ find release -maxdepth 1 -type f \( -iname '*.AppImage' -o -iname '*.deb' \) -pr
 
 ```bash
 sudo dnf install -y fuse-libs
-chmod +x "release/Aura Player-2.5.13-linux-x64.AppImage"
-"release/Aura Player-2.5.13-linux-x64.AppImage"
+chmod +x "release/Aura Player-2.5.27-linux-x64.AppImage"
+"release/Aura Player-2.5.27-linux-x64.AppImage"
 ```
 
 اگر FUSE نصب نمی‌کنی، روش جایگزین:
 
 ```bash
-"release/Aura Player-2.5.13-linux-x64.AppImage" --appimage-extract-and-run
+"release/Aura Player-2.5.27-linux-x64.AppImage" --appimage-extract-and-run
 ```
 
 ### افزودن آیکون به منوی GNOME و Dock
@@ -70,7 +107,7 @@ AppImage را به محل ثابت منتقل کن و از ریشهٔ پروژه
 
 ```bash
 mkdir -p "$HOME/Applications"
-install -Dm755 "release/Aura Player-2.5.13-linux-x64.AppImage" "$HOME/Applications/Aura Player.AppImage"
+install -Dm755 "release/Aura Player-2.5.27-linux-x64.AppImage" "$HOME/Applications/Aura Player.AppImage"
 npm run desktop:integrate:linux -- "$HOME/Applications/Aura Player.AppImage"
 ```
 
@@ -82,7 +119,7 @@ npm run desktop:integrate:linux -- "$HOME/Applications/Aura Player.AppImage"
 sudo apt install ./release/*.deb
 ```
 
-اگر چند فایل DEB در پوشه وجود دارد، نام فایل موردنظر را به‌جای wildcard قرار بده. DEB برای Fedora نیست؛ در Fedora از AppImage استفاده کن.
+اگر چند فایل DEB در پوشه وجود دارد، نام فایل موردنظر را به‌جای wildcard قرار بده. DEB برای Fedora نیست؛ در Fedora از AppImage استفاده کن. برای نصب‌کنندهٔ تأییدشدهٔ Debian، از مسیر اختصاصی Debian 13 در بالای همین بخش استفاده کن.
 
 ## 3) ساخت Windows Setup بدون نصب ابزار روی کامپیوتر توسعه‌دهنده
 
@@ -94,7 +131,7 @@ sudo apt install ./release/*.deb
 2. در GitHub وارد تب **Actions** شو.
 3. Workflow با نام **Windows installer** را انتخاب کن.
 4. **Run workflow** را اجرا کن.
-5. پس از موفقیت job ویندوز، Artifact با نام `Aura-Player-Windows-Setup-x64` را دانلود کن. داخل آن فایل `Aura Player-Setup-2.5.13-x64.exe` قرار می‌گیرد.
+5. پس از موفقیت job ویندوز، Artifact با نام `Aura-Player-Windows-Setup-x64` را دانلود کن. داخل آن فایل `Aura Player-Setup-2.5.27-x64.exe` قرار می‌گیرد.
 
 Workflow از نسخهٔ رسمی LGPL ویندوزی libmpv استفاده می‌کند و SHA-256 آرشیو SDK را قبل از استخراج بررسی می‌کند. SDL2 و ابزارهای کامپایل در Windows runner آماده می‌شوند؛ DLLهای runtime موردنیاز در `native/dist` جمع‌آوری و داخل Setup قرار می‌گیرند. Node، CMake، MinGW، Visual Studio، MPV و SDL2 ابزارهای ساخت هستند، نه پیش‌نیاز کاربر نهایی.
 
@@ -106,7 +143,7 @@ Workflow از نسخهٔ رسمی LGPL ویندوزی libmpv استفاده می
 
 برای کاربر نهایی فقط Setup لازم است؛ Node.js، npm، CMake، MinGW، Visual Studio، SDL2، libmpv و FFmpeg به‌صورت جداگانه نصب نمی‌شوند. برنامه موتور و DLLهای runtime خود را از پوشهٔ resources خودش بارگذاری می‌کند. درایور گرافیک/صوت و مؤلفه‌های سیستمی ویندوز همچنان متعلق به خود ویندوز هستند.
 
-1. روی `Aura Player-Setup-2.5.13-x64.exe` دوبار کلیک کن.
+1. روی `Aura Player-Setup-2.5.27-x64.exe` دوبار کلیک کن.
 2. اجازهٔ Administrator را تأیید کن.
 3. مسیر نصب را انتخاب و Install را بزن.
 4. برنامه در Start Menu و در صورت فعال‌بودن گزینه، روی Desktop میانبر خواهد داشت.
