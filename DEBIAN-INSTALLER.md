@@ -16,9 +16,10 @@ Upgrade:
 
 Remove:
 
-    sudo apt remove aura-player
+    package_name=$(dpkg-deb -f Aura-Player-*.deb Package)
+    sudo apt remove "$package_name"
 
-Use the package name reported by dpkg-deb -f Aura-Player-*.deb Package if it changes.
+The command reads the package's actual Debian package name from the downloaded DEB.
 
 ## Local build
 
