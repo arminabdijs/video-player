@@ -1,0 +1,90 @@
+name: Debian 13 self-contained DEB
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rebuild/debian13-installer-2.5.30
+  pull_request:
+    branches:
+      - feat/debian-deb-installer
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-clean-room-test:
+    name: Build and verify Debian 13 amd64 installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for the isolated Debian build
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the DEB from source inside Debian 13
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          NODE_ROOT="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --volume "$NODE_ROOT:/node:ro" \
+            --workdir /workspace \
+            --env PATH="/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            debian:trixie-slim bash -euc '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates git python3 cmake gcc g++ make pkg-config ninja-build \
+                dpkg-dev fakeroot desktop-file-utils xz-utils \
+                libmpv-dev libavcodec-extra libsdl2-dev libgl-dev libegl-dev \
+                libx11-dev libxext-dev libxrandr-dev libxss-dev libxpresent-dev libxv-dev \
+                libva-dev libvdpau-dev libdrm-dev libwayland-dev wayland-protocols \
+                libxkbcommon-dev libpulse-dev libpipewire-0.3-dev libasound2-dev \
+                libnss3-dev libsecret-1-dev libgtk-3-dev libatk-bridge2.0-dev \
+                libatk1.0-dev libatspi2.0-dev libuuid1
+              node --version
+              npm --version
+              bash scripts/build-debian-release.sh
+              test "$(find release -maxdepth 1 -type f -name "*.deb" | wc -l)" -eq 1
+            '
+
+      - name: Install and exercise the package in a clean Debian 13 system
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
+            --workdir /workspace \
+            debian:trixie-slim bash -euc '
+              export DEBIAN_FRONTEND=noninteractive
+              bash scripts/validate-debian-cleanroom.sh
+            '
+
+      - name: Create SHA-256 checksum
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          # The DEB is created by root inside Docker; return ownership to the runner before writing checksums.
+          sudo chown -R "$(id -u):$(id -g)" release
+          cd release
+          sha256sum ./*.deb > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload the tested Debian installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Debian-13-amd64-SELF-CONTAINED
+          path: |
+            release/*.deb
+            release/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
