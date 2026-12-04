@@ -53,9 +53,10 @@ test('Debian build script is restricted to Debian 13 and runs the full validatio
   assert.match(releaseBuilder, /node scripts\/codec-diagnostics\.cjs/);
   assert.match(releaseBuilder, /node scripts\/collect-debian-native-licenses\.cjs/);
   assert.match(releaseBuilder, /node scripts\/build-debian-deb\.cjs/);
-  const syntax = spawnSync('bash', ['-n', releaseBuilderPath], { encoding: 'utf8' });
-  assert.equal(syntax.status, 0, syntax.stderr);
-});
+  if (process.platform !== 'win32') {
+    const syntax = spawnSync('bash', ['-n', releaseBuilderPath], { encoding: 'utf8' });
+    assert.equal(syntax.status, 0, syntax.stderr);
+  }
 
 test('Debian license collector maps every bundled shared library to its Debian copyright notice', () => {
   assert.match(licenseCollector, /ldconfig/);
