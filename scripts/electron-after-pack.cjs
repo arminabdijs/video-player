@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const APP_ID = 'info.arminabdi.aura-player';
-const ICON_SIZES = [16, 24, 32, 48, 64, 96, 128, 256, 512];
 
 function assertTransparentPng(filePath) {
   const bytes = fs.readFileSync(filePath);
@@ -28,19 +27,9 @@ module.exports = async function afterPack(context) {
 
   const projectRoot = path.resolve(__dirname, '..');
   const source = path.join(projectRoot, 'assets', 'icons', 'aura-player.png');
-  const linuxIcons = path.join(projectRoot, 'assets', 'icons', 'linux');
   assertTransparentPng(source);
   fs.copyFileSync(source, path.join(context.appOutDir, '.DirIcon'));
   fs.copyFileSync(source, path.join(context.appOutDir, 'aura-player.png'));
-
-  const iconRoot = path.join(context.appOutDir, 'usr', 'share', 'icons', 'hicolor');
-  for (const size of ICON_SIZES) {
-    const iconSource = path.join(linuxIcons, `${size}x${size}.png`);
-    if (!fs.existsSync(iconSource)) throw new Error(`Missing Linux icon size: ${iconSource}`);
-    const iconTarget = path.join(iconRoot, `${size}x${size}`, 'apps', `${APP_ID}.png`);
-    fs.mkdirSync(path.dirname(iconTarget), { recursive: true });
-    fs.copyFileSync(iconSource, iconTarget);
-  }
 
   // electron-builder's afterPack hook receives the unpacked application staging
   // directory, not the final AppImage AppDir or a system applications directory.
@@ -50,7 +39,7 @@ module.exports = async function afterPack(context) {
   // this lifecycle stage and caused valid AppImage builds to fail after native build.
 
   console.log(`[Aura Player] Embedded transparent AppImage icons; desktop identity comes from ${APP_ID}.desktop build metadata.`);
-  console.log('[Aura Player] Embedded transparent Hicolor icon sizes, .DirIcon and root icon for AppImage metadata readers.');
+  console.log('[Aura Player] Embedded .DirIcon and root icon only; package-manager icon files are installed by electron-builder in the system hicolor theme.');
 };
 
 module.exports.assertTransparentPng = assertTransparentPng;

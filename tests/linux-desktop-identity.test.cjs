@@ -15,7 +15,7 @@ test('Electron Linux desktop identity matches the reverse-DNS launcher ID', () =
   assert.equal(pkg.build.appId, APP_ID);
   assert.equal(pkg.build.linux.syncDesktopName, true);
   assert.equal(pkg.build.linux.desktop.entry.StartupWMClass, APP_ID);
-  assert.equal(pkg.build.linux.desktop.entry.Icon, APP_ID);
+  assert.equal(pkg.build.linux.desktop.entry.Icon, pkg.name);
   const main = fs.readFileSync(path.join(root, 'desktop/main.cjs'), 'utf8');
   assert.match(main, /app\.setDesktopName\('info\.arminabdi\.aura-player'\)/);
 });

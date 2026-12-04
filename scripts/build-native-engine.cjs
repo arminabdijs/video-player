@@ -81,8 +81,8 @@ function requireLinuxBuildDependencies() {
   if (probe.status !== 0) {
     fail([
       'libmpv, SDL2 and OpenGL development files are required to build Aura Player native playback.',
-      'On Fedora 45, install the build dependencies with:',
-      '  sudo dnf install cmake gcc-c++ pkgconf-pkg-config mpv-devel sdl2-compat-devel mesa-libGL-devel',
+      'On Debian 13 (Trixie), install the build dependencies with:',
+      '  sudo apt-get install cmake g++ pkg-config libmpv-dev libsdl2-dev libgl-dev',
       'Then run:',
       '  npm run native:build',
       '',

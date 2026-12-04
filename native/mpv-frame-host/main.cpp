@@ -859,7 +859,13 @@ int main(int argc, char **argv) {
     setOption("hwdec", "auto-safe");
 #endif
     setOption("hwdec-software-fallback", "yes");
+    // Preserve the tested Windows SDK option. Debian's system libmpv uses
+    // vd-lavc-threads for FFmpeg software-decoder worker limits.
+#ifdef _WIN32
     setOption("hwdec-threads", lowPowerDevice ? "2" : "0");
+#else
+    setOption("vd-lavc-threads", lowPowerDevice ? "2" : "0");
+#endif
 
     // High-quality, color-managed output. The renderer now performs final
     // viewport scaling itself, so the high-quality scaler is applied to both

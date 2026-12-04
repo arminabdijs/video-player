@@ -39,7 +39,7 @@ test('Aura Player uses transparent multi-resolution icons across Linux, Windows,
   assert.equal(packageJson.desktopName, 'info.arminabdi.aura-player');
   assert.equal(packageJson.build.linux.syncDesktopName, true);
   assert.equal(packageJson.build.linux.desktop.entry.StartupWMClass, 'info.arminabdi.aura-player');
-  assert.equal(packageJson.build.linux.desktop.entry.Icon, 'info.arminabdi.aura-player');
+  assert.equal(packageJson.build.linux.desktop.entry.Icon, packageJson.name);
   assert.ok(fs.existsSync(path.join(root, packageJson.build.win.icon)));
   assert.ok(fs.existsSync(path.join(root, packageJson.build.linux.icon, '512x512.png')));
   assert.equal(packageJson.build.afterPack, 'scripts/electron-after-pack.cjs');
@@ -89,9 +89,11 @@ test('Linux afterPack embeds transparent AppImage icon metadata for Gear Lever',
       assert.deepEqual(embedded, source, `${fileName} must match the transparent application icon`);
       assert.equal(embedded[25], 6, `${fileName} must preserve RGBA alpha`);
     }
-    for (const size of [16, 24, 32, 48, 64, 96, 128, 256, 512]) {
-      assert.ok(fs.existsSync(path.join(appOutDir, 'usr/share/icons/hicolor', `${size}x${size}`, 'apps', 'info.arminabdi.aura-player.png')));
-    }
+    assert.equal(
+      fs.existsSync(path.join(appOutDir, 'usr', 'share', 'icons')),
+      false,
+      'System Hicolor icons must not be nested inside the application payload.',
+    );
     const untouchedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-player-nonlinux-'));
     try {
       await afterPack({ electronPlatformName: 'win32', appOutDir: untouchedDir });
