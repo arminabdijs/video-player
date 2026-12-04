@@ -63,7 +63,8 @@ npm run desktop:dist:deb
 ```bash
 sudo apt install ./release/*.deb
 sudo apt install --only-upgrade ./release/*.deb
-sudo apt remove aura-player
+package_name=$(dpkg-deb -f release/*.deb Package)
+sudo apt remove "$package_name"
 ```
 
 CI همین بسته را در یک محیط تمیز Debian 13 نصب می‌کند، وابستگی‌ها، فایل desktop، آیکون، کتابخانه‌های native و Decoderها را می‌سنجد و سپس آن را حذف می‌کند. نسخهٔ ساخته‌شده با ABI دبیان ۱۳ هدف‌گذاری شده و سازگاری با Debian 12 یا پایین‌تر ادعا نمی‌شود.
