@@ -88,12 +88,12 @@ jobs:
 
               LD_LIBRARY_PATH="$native_dir/lib" "$native_host" --verify-required-codecs > /tmp/aura-codecs.json
               python3 - <<PY
-              import json
-              with open("/tmp/aura-codecs.json", encoding="utf-8") as stream:
-                  report = json.load(stream)
-              assert isinstance(report.get("missingRequired"), list), report
-              assert not report["missingRequired"], report["missingRequired"]
-              PY
+          import json
+          with open("/tmp/aura-codecs.json", encoding="utf-8") as stream:
+              report = json.load(stream)
+          assert isinstance(report.get("missingRequired"), list), report
+          assert not report["missingRequired"], report
+          PY
 
               apt-get remove --purge -y "$package_name"
               if dpkg-query -W "$package_name" >/dev/null 2>&1; then
