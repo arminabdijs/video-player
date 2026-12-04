@@ -50,6 +50,9 @@ test('native helper can decode a single poster frame without Chromium video deco
   assert.match(preload, /generateEmbeddedMpvThumbnail/);
   assert.match(script, /loadNativePosterForCard/);
   assert.match(script, /generateEmbeddedMpvThumbnail\(filePath/);
+  assert.match(script, /const nativeLoaded = await loadNativePosterForCard\(card, file\)/);
+  assert.match(script, /if \(nativeLoaded\) return true/);
+  assert.match(script, /return loadBrowserPosterForCard\(card, file\)/);
 });
 
 
