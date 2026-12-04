@@ -86,7 +86,11 @@ jobs:
                 exit 1
               fi
 
-              LD_LIBRARY_PATH="$native_dir/lib" "$native_host" --verify-required-codecs > /tmp/aura-codecs.json
+              if ! LD_LIBRARY_PATH="$native_dir/lib" "$native_host" --verify-required-codecs > /tmp/aura-codecs.json; then
+                echo "Bundled libmpv codec verification failed; report follows:" >&2
+                cat /tmp/aura-codecs.json >&2
+                exit 1
+              fi
               python3 - <<PY
           import json
           with open("/tmp/aura-codecs.json", encoding="utf-8") as stream:
@@ -98,10 +102,18 @@ jobs:
               # Exercise the actual poster path in a clean, headless Debian runtime.
               ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc=size=320x180:rate=25 \
                 -t 2 -c:v mpeg4 -pix_fmt yuv420p -an -y /tmp/aura-thumbnail-test.mp4
+              set +e
               LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$native_dir/lib" \
                 xvfb-run -a -s "-screen 0 1280x720x24" "$native_host" \
                 --thumbnail --file /tmp/aura-thumbnail-test.mp4 --start 1 --width 320 --height 180 \
                 > /tmp/aura-thumbnail-test.rgba 2> /tmp/aura-thumbnail-test.log
+              thumbnail_status=$?
+              set -e
+              if [ "$thumbnail_status" -ne 0 ]; then
+                echo "Native thumbnail helper failed with exit code $thumbnail_status:" >&2
+                cat /tmp/aura-thumbnail-test.log >&2
+                exit "$thumbnail_status"
+              fi
               python3 - <<PY
           import os
           import struct
