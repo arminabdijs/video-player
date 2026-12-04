@@ -78,8 +78,8 @@ test('CI builds in Debian 13 then validates installation in a separate clean Deb
   assert.match(workflow, /desktop-file-validate/);
   assert.match(workflow, /LD_LIBRARY_PATH/);
   assert.match(workflow, /--verify-required-codecs/);
-  assert.match(workflow, /python3 -c "import json/);
-  assert.doesNotMatch(workflow, /python3 -c '/);
+  assert.match(workflow, /python3 - <<PY/);
+  assert.match(workflow, /open\("\/tmp\/aura-codecs\.json"/);
   assert.match(workflow, /apt-get remove --purge -y/);
   assert.match(workflow, /release\/\*\.deb/);
   assert.doesNotMatch(workflow, /AppImage|RPM Fusion|dnf|\.rpm/);
