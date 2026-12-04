@@ -73,7 +73,7 @@ function collect() {
 
   const packageLines = [];
   for (const packageName of [...packages.keys()].sort()) {
-    const version = run('dpkg-query', ['-W', '-f=\${Version}', packageName]);
+    const version = run('dpkg-query', ['-W', '-f=${Version}', packageName]);
     const documentationName = packageName.split(':')[0];
     const copyrightFile = path.join('/usr/share/doc', documentationName, 'copyright');
     if (!fs.existsSync(copyrightFile)) {
