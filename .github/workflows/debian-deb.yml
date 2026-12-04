@@ -1,0 +1,104 @@
+name: Debian DEB installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  debian-deb:
+    name: Debian 13 x86_64 DEB (native libmpv runtime)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build native runtime and Debian DEB
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ROOT="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --volume "$NODE_ROOT:/node:ro" \
+            --workdir /workspace \
+            --env PATH="/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+            debian:trixie-slim bash -euc '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates git python3 cmake gcc g++ make pkg-config ninja-build \
+                dpkg-dev fakeroot desktop-file-utils xz-utils \
+                libmpv-dev libavcodec-extra libsdl2-dev libgl-dev libegl-dev \
+                libx11-dev libxext-dev libxrandr-dev libxss-dev libxpresent-dev libxv-dev \
+                libva-dev libvdpau-dev libdrm-dev libwayland-dev wayland-protocols \
+                libxkbcommon-dev libpulse-dev libpipewire-0.3-dev libasound2-dev \
+                libnss3-dev libsecret-1-dev libgtk-3-dev libatk-bridge2.0-dev \
+                libatk1.0-dev libatspi2.0-dev libuuid1
+              node --version
+              npm --version
+              bash scripts/build-debian-release.sh
+              test "$(find release -maxdepth 1 -type f -name "*.deb" | wc -l)" -eq 1
+            '
+      - name: Install and validate in a clean Debian 13 runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
+            --workdir /workspace \
+            debian:trixie-slim bash -euc '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends desktop-file-utils
+              deb_file=$(find release -maxdepth 1 -type f -name "*.deb" -print -quit)
+              test -n "$deb_file"
+              package_name=$(dpkg-deb -f "$deb_file" Package)
+              package_version=$(dpkg-deb -f "$deb_file" Version)
+              package_arch=$(dpkg-deb -f "$deb_file" Architecture)
+              test "$package_arch" = amd64
+
+              apt-get install -y --no-install-recommends "./$deb_file"
+              test "$(dpkg-query -W -f="\${Status}" "$package_name")" = "install ok installed"
+              test "$(dpkg-query -W -f="\${Version}" "$package_name")" = "$package_version"
+
+              desktop_file=$(dpkg -L "$package_name" | grep -E "/usr/share/applications/.*[.]desktop$" | head -n 1)
+              test -n "$desktop_file"
+              desktop-file-validate "$desktop_file"
+
+              icon_file=$(dpkg -L "$package_name" | grep -E "/usr/share/icons/hicolor/.*/apps/.*[.](png|svg)$" | head -n 1)
+              test -n "$icon_file"
+
+              native_host=$(dpkg -L "$package_name" | grep -E "/resources/native/aura-mpv-frame-host$" | head -n 1)
+              test -n "$native_host"
+              test -x "$native_host"
+              native_dir=$(dirname "$native_host")
+              LD_LIBRARY_PATH="$native_dir/lib" ldd "$native_host" | tee /tmp/aura-native-ldd.txt
+              if grep -q "not found" /tmp/aura-native-ldd.txt; then
+                echo "Bundled native runtime has unresolved shared libraries."
+                exit 1
+              fi
+
+              LD_LIBRARY_PATH="$native_dir/lib" "$native_host" --verify-required-codecs > /tmp/aura-codecs.json
+              node -e "const r=require('/tmp/aura-codecs.json'); if (!Array.isArray(r.missingRequired) || r.missingRequired.length) { console.error(r.missingRequired || 'invalid codec inventory'); process.exit(1); }"
+
+              apt-get remove --purge -y "$package_name"
+              if dpkg-query -W "$package_name" >/dev/null 2>&1; then
+                echo "Package remains installed after removal."
+                exit 1
+              fi
+            '
+      - name: Upload Debian installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aura-Player-Debian-13-x86_64-DEB
+          path: release/*.deb
+          if-no-files-found: error
+          compression-level: 0
