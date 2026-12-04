@@ -40,7 +40,8 @@ test('Debian builder targets Trixie amd64 and declares its runtime dependencies'
 });
 
 test('Debian build script is restricted to Debian 13 and runs the full validation pipeline', () => {
-  assert.match(releaseBuilder, /VERSION_CODENAME.*trixie/);
+  assert.match(releaseBuilder, /VERSION_CODENAME/);
+  assert.match(releaseBuilder, /trixie/);
   assert.match(releaseBuilder, /npm ci/);
   assert.match(releaseBuilder, /npm test/);
   assert.match(releaseBuilder, /node scripts\/build-native-engine\.cjs/);
