@@ -26,7 +26,7 @@ test('Debian has a separate DEB-only native release command', () => {
 test('Debian desktop entry uses the exact icon basename installed by electron-builder', () => {
   assert.equal(packageJson.build.linux.desktop.entry.Icon, packageJson.name);
   assert.equal(packageJson.build.linux.icon, 'assets/icons/linux');
-  assert.match(packageJson.build.linux.desktop.entry.StartupWMClass, /^info\\.arminabdi\\.aura-player$/);
+  assert.equal(packageJson.build.linux.desktop.entry.StartupWMClass, 'info.arminabdi.aura-player');
 });
 
 test('Linux afterPack does not place system hicolor icons inside /opt application payload', () => {
@@ -39,10 +39,18 @@ test('Linux afterPack does not place system hicolor icons inside /opt applicatio
 
 test('Web UI declares standard favicon and touch icon variants from the shared brand assets', () => {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(html, /rel="icon" type="image\\/png" sizes="16x16"/);
-  assert.match(html, /rel="icon" type="image\\/png" sizes="32x32"/);
-  assert.match(html, /rel="shortcut icon"/);
-  assert.match(html, /rel="apple-touch-icon"/);
+  assert.ok(html.includes('rel="icon" type="image/png" sizes="16x16"'));
+  assert.ok(html.includes('rel="icon" type="image/png" sizes="32x32"'));
+  assert.ok(html.includes('rel="icon" href="./assets/icons/aura-player.ico" type="image/x-icon" sizes="any"'));
+  assert.ok(html.includes('rel="shortcut icon" href="./assets/icons/aura-player.ico" type="image/x-icon"'));
+  assert.ok(html.includes('rel="apple-touch-icon" href="./assets/icons/aura-player.png"'));
+  for (const icon of [
+    "assets/icons/aura-player.ico",
+    "assets/icons/linux/16x16.png",
+    "assets/icons/linux/32x32.png",
+    "assets/icons/linux/48x48.png",
+    "assets/icons/aura-player.png",
+  ]) assert.ok(fs.existsSync(path.join(root, icon)), `Missing favicon asset: ${icon}`);
 });
 
 test('Debian builder targets Trixie amd64 and declares its runtime dependencies', () => {
