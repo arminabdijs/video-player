@@ -1496,7 +1496,7 @@ async function loadNativePosterForCard(card, file) {
     const poster = await window.auraDesktop.generateEmbeddedMpvThumbnail(filePath, 1.0);
     if (generation !== posterGenerationToken || !card.isConnected || !poster?.data ||
         !Number.isInteger(poster.width) || !Number.isInteger(poster.height) ||
-        poster.width < 1 || poster.height < 1 || poster.width > 640 || poster.height > 360) return;
+        poster.width < 1 || poster.height < 1 || poster.width > 640 || poster.height > 360) return false;
 
     const binary = atob(poster.data);
     const expectedBytes = poster.width * poster.height * 4;
@@ -1513,7 +1513,7 @@ async function loadNativePosterForCard(card, file) {
     if (!context) return false;
     context.putImageData(new ImageData(pixels, poster.width, poster.height), 0, 0);
 
-    if (generation !== posterGenerationToken || !card.isConnected) return;
+    if (generation !== posterGenerationToken || !card.isConnected) return false;
     wrapper.querySelector('.poster-placeholder')?.remove();
     wrapper.querySelector('.poster-canvas')?.remove();
     wrapper.appendChild(canvas);
