@@ -202,7 +202,7 @@
           "Name": "Aura Player",
           "GenericName": "Media Player",
           "Comment": "Play local video and audio files",
-          "Icon": "info.arminabdi.aura-player",
+          "Icon": "aura-material-video-player-pro",
           "Terminal": "false",
           "Type": "Application",
           "Categories": "AudioVideo;Video;Player;",
