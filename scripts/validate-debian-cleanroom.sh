@@ -34,7 +34,7 @@ PACKAGE="$(dpkg-deb -f "$DEB_FILE" Package)"
 VERSION="$(dpkg-deb -f "$DEB_FILE" Version)"
 ARCH="$(dpkg-deb -f "$DEB_FILE" Architecture)"
 DEPENDS="$(dpkg-deb -f "$DEB_FILE" Depends)"
-EXPECTED_VERSION="$(node -p "require('./package.json').version")"
+EXPECTED_VERSION="$(python3 -c 'import json; print(json.load(open("package.json", encoding="utf-8"))["version"])')"
 
 [[ "$PACKAGE" == aura-material-video-player-pro ]] || fail "Unexpected package name: $PACKAGE"
 [[ "$VERSION" == "$EXPECTED_VERSION" ]] || fail "Package version $VERSION does not match package.json $EXPECTED_VERSION."
