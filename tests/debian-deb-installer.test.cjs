@@ -25,6 +25,8 @@ test('Debian has a separate DEB-only native release command', () => {
 test('Debian builder targets Trixie amd64 and declares its runtime dependencies', () => {
   assert.match(builder, /codename !== 'trixie'/);
   assert.match(builder, /target: 'deb'/);
+  assert.match(builder, /config\.deb =/);
+  assert.doesNotMatch(builder, /config\.linux\.deb/);
   assert.match(builder, /--linux', 'deb'/);
   assert.match(builder, /--x64/);
   assert.match(builder, /--publish', 'never'/);
