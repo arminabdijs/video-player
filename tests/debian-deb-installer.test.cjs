@@ -70,6 +70,9 @@ test('Debian builder targets Trixie amd64 and declares its runtime dependencies'
   assert.match(builder, /libxcb-cursor0/);
   assert.match(builder, /libxshmfence1/);
   assert.match(builder, /libpipewire-0\.3-0t64/);
+  for (const dependency of ['libmujs3', 'libavdevice61', 'liblua5.2-0', 'libsndio7.0', 'libsixel1']) {
+    assert.ok(builder.includes(`'${dependency}'`), `Missing automatic runtime dependency: ${dependency}`);
+  }
   assert.match(builder, /Architecture !== 'amd64'/);
   assert.match(builder, /runtime-manifest\.json/);
   assert.match(builder, /codec-inventory\.json/);
@@ -109,6 +112,9 @@ test('CI builds in Debian 13 then validates installation in a separate clean Deb
   assert.match(workflow, /desktop-file-validate/);
   assert.match(workflow, /LD_LIBRARY_PATH/);
   assert.match(workflow, /--verify-required-codecs/);
+  assert.match(workflow, /xvfb-run/);
+  assert.match(workflow, /--thumbnail/);
+  assert.match(workflow, /aura-thumbnail-test\.mp4/);
   assert.match(workflow, /python3 - <<PY/);
   assert.match(workflow, /open\("\/tmp\/aura-codecs\.json"/);
   assert.match(workflow, /apt-get remove --purge -y/);
