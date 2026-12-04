@@ -57,7 +57,7 @@ jobs:
             debian:trixie-slim bash -euc '
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
-              apt-get install -y --no-install-recommends desktop-file-utils
+              apt-get install -y --no-install-recommends desktop-file-utils python3
               deb_file=$(find release -maxdepth 1 -type f -name "*.deb" -print -quit)
               test -n "$deb_file"
               package_name=$(dpkg-deb -f "$deb_file" Package)
@@ -87,7 +87,7 @@ jobs:
               fi
 
               LD_LIBRARY_PATH="$native_dir/lib" "$native_host" --verify-required-codecs > /tmp/aura-codecs.json
-              node -e "const r=require('/tmp/aura-codecs.json'); if (!Array.isArray(r.missingRequired) || r.missingRequired.length) { console.error(r.missingRequired || 'invalid codec inventory'); process.exit(1); }"
+              python3 -c 'import json; r=json.load(open("/tmp/aura-codecs.json")); assert isinstance(r.get("missingRequired"), list) and not r["missingRequired"], r.get("missingRequired")'
 
               apt-get remove --purge -y "$package_name"
               if dpkg-query -W "$package_name" >/dev/null 2>&1; then
