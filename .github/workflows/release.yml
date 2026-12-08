@@ -20,6 +20,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate release tag version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $tagVersion = $env:GITHUB_REF_NAME -replace '^v', ''
+          $packageVersion = node -p "require('./package.json').version"
+          if ($tagVersion -ne $packageVersion) {
+            throw "Release tag version $tagVersion does not match package.json version $packageVersion."
+          }
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -67,6 +76,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Validate release tag version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version="$(node -p "require('./package.json').version")"
+          test "$tag_version" = "$package_version" || {
+            echo "Release tag $tag_version does not match package.json version $package_version." >&2
+            exit 1
+          }
       - name: Build native runtime, DEB and AppImage in Debian 13
         shell: bash
         run: |
