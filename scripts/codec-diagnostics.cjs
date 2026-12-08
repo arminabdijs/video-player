@@ -52,6 +52,7 @@ function main() {
 
   const result = spawnSync(executable, ['--diagnose-codecs'], {
     encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'], // Keep JSON on stdout and stream native diagnostic messages.
     timeout: process.platform === 'win32' ? 60000 : 20000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
