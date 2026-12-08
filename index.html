@@ -7,8 +7,15 @@
     <meta name="color-scheme" content="dark" />
 
     <title>Aura Player</title>
-    <link rel="icon" href="./assets/icons/aura-player.png" type="image/png" sizes="512x512">
-    <link rel="stylesheet" href="./css/style.css?v=2.5.27" />
+    <link rel="icon" href="./assets/icons/aura-player.ico" type="image/x-icon" sizes="any" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./assets/icons/linux/16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/linux/32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="./assets/icons/linux/48x48.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./assets/icons/aura-player.png" />
+    <link rel="shortcut icon" href="./assets/icons/aura-player.ico" type="image/x-icon" />
+    <link rel="apple-touch-icon" href="./assets/icons/aura-player.png" />
+    <link rel="stylesheet" href="./css/style.css?v=2.5.31" />
+    <link rel="stylesheet" href="./css/ux-polish.css?v=2" />
   </head>
 
   <body>
@@ -98,6 +105,16 @@
               <button class="m3-chip" id="filterNoSub" type="button">ویدیوها بدون زیرنویس</button>
             </div>
 
+            <label class="library-sort-control" for="librarySort">
+              <span>مرتب‌سازی</span>
+              <select id="librarySort" aria-label="مرتب‌سازی ویدیوهای کتابخانه">
+                <option value="name-asc">نام فایل · صعودی</option>
+                <option value="name-desc">نام فایل · نزولی</option>
+                <option value="size-desc">حجم · بیشترین</option>
+                <option value="date-desc">تاریخ · جدیدترین</option>
+                <option value="subtitles-first">دارای زیرنویس · ابتدا</option>
+              </select>
+            </label>
             <span class="video-counter" id="videoCounter">۰ ویدیو یافت شد</span>
           </div>
 
@@ -143,7 +160,8 @@
                  PLAYLIST DRAWER
             ====================================================== -->
 
-            <div class="player-drawer-overlay" id="livePlaylistDrawer">
+            <div class="player-drawer-overlay" id="livePlaylistDrawer" role="region" aria-label="فهرست پخش ویدیوها" aria-hidden="true">
+              <div class="drawer-resize-handle" id="drawerResizeHandle" role="separator" aria-orientation="vertical" aria-valuemin="280" aria-valuemax="520" aria-valuenow="400" aria-label="تغییر اندازه فهرست پخش" tabindex="0" title="برای تغییر اندازه بکشید یا از کلیدهای جهت‌نما استفاده کنید"></div>
               <div class="drawer-header">
                 <div class="drawer-header-text">
                   <h3>لیست ویدیوهای پوشه</h3>
@@ -157,6 +175,19 @@
                   </svg>
                 </button>
               </div>
+
+              <div class="drawer-toolbar">
+                <label class="drawer-search" for="drawerSearchInput">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                  </svg>
+                  <input id="drawerSearchInput" type="search" placeholder="جست‌وجو در این فهرست..." autocomplete="off" aria-label="جست‌وجو در فهرست پخش" />
+                  <button class="drawer-search-clear" id="drawerSearchClearBtn" type="button" aria-label="پاک‌کردن جست‌وجوی فهرست" title="پاک‌کردن جست‌وجو" hidden>×</button>
+                </label>
+                <span class="drawer-result-count" id="drawerResultCount" aria-live="polite"></span>
+              </div>
+
+              <p class="drawer-search-empty" id="drawerSearchEmpty" hidden>ویدیویی با این عبارت پیدا نشد.</p>
 
               <div class="drawer-now-playing" id="drawerNowPlaying" hidden aria-live="polite" aria-atomic="true">
                 <span class="drawer-now-playing-indicator" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -176,12 +207,12 @@
             <div class="stage-top-bar" id="playerTop">
               <div class="top-nav-group">
                 <!-- Playlist -->
-                <button class="m3-icon-btn-trans toggle-drawer-btn" id="toggleDrawerBtn" type="button" title="لیست ویدیوهای پوشه" aria-label="لیست ویدیوهای پوشه">
+                <button class="m3-icon-btn-trans toggle-drawer-btn" id="toggleDrawerBtn" type="button" title="باز/بستن فهرست پخش" aria-label="باز/بستن فهرست پخش" aria-controls="livePlaylistDrawer" aria-expanded="false">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z" />
                   </svg>
                 </button>
-                <button class="m3-icon-btn-trans quick-menu-open-btn" id="quickMenuBtn" type="button" title="کنترل‌های سریع" aria-label="باز کردن کنترل‌های سریع" aria-haspopup="menu" aria-expanded="false">
+                <button class="m3-icon-btn-trans quick-menu-open-btn" id="quickMenuBtn" type="button" title="کنترل‌های سریع" aria-label="باز کردن کنترل‌های سریع" aria-haspopup="menu" aria-controls="playerContextMenu" aria-expanded="false">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
                   </svg>
@@ -317,11 +348,11 @@
                 <div class="controls-cluster">
                   <!-- Subtitle -->
                   <div class="subtitle-wrapper">
-                    <button class="control-button subtitle-button" id="subtitleBtn" type="button" aria-label="زیرنویس">
+                    <button class="control-button subtitle-button" id="subtitleBtn" type="button" title="تنظیمات زیرنویس" aria-label="تنظیمات زیرنویس" aria-haspopup="dialog" aria-controls="subtitleMenu" aria-expanded="false">
                       <span>CC</span>
                     </button>
 
-                    <div class="subtitle-menu" id="subtitleMenu" aria-label="تنظیمات زیرنویس">
+                    <div class="subtitle-menu" id="subtitleMenu" role="dialog" aria-modal="false" aria-hidden="true" aria-label="تنظیمات زیرنویس">
                       <div class="menu-header subtitle-panel-header">
                         <div>
                           <span>PERSONALIZE PLAYBACK</span>
@@ -391,7 +422,7 @@
 
                   <!-- Speed -->
                   <div class="speed-wrapper">
-                    <button class="speed-button" id="speedBtn" type="button" aria-label="سرعت پخش">
+                    <button class="speed-button" id="speedBtn" type="button" title="تنظیم سرعت پخش" aria-label="تنظیم سرعت پخش" aria-haspopup="dialog" aria-controls="speedMenu" aria-expanded="false">
                       <span id="speedValue">1x</span>
 
                       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -399,7 +430,7 @@
                       </svg>
                     </button>
 
-                    <div class="speed-menu" id="speedMenu">
+                    <div class="speed-menu" id="speedMenu" role="dialog" aria-modal="false" aria-hidden="true" aria-label="تنظیم سرعت پخش">
                       <div class="speed-header">
                         <div>
                           <span>تنظیم پخش</span>
@@ -478,6 +509,8 @@
 
     <script src="./scripts/matroska-subtitles.js"></script>
     <script src="./scripts/media-support.js"></script>
-    <script src="./scripts/script.js?v=2.5.27"></script>
+    <script src="./scripts/library-sort.js"></script>
+    <script src="./scripts/player-overlay-manager.js"></script>
+    <script src="./scripts/script.js?v=2.5.31"></script>
   </body>
 </html>

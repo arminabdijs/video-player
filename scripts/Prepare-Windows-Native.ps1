@@ -87,12 +87,14 @@ if (-not (Get-Command msys2 -ErrorAction SilentlyContinue)) {
 }
 # pacman is part of MSYS2, not the native Windows PowerShell PATH.
 # Use the setup-msys2 helper to execute it inside the configured UCRT64 environment.
+# Current MSYS2 may satisfy the SDL2 virtual package through sdl2-compat; pacman reports the provider's real package name.
 $sdlPackageOutput = & msys2 -c 'pacman -Q mingw-w64-ucrt-x86_64-SDL2' 2>$null
 $sdlPackageExitCode = $LASTEXITCODE
 $sdlPackage = ($sdlPackageOutput | Out-String).Trim()
-if ($sdlPackageExitCode -ne 0 -or $sdlPackage -ne 'mingw-w64-ucrt-x86_64-SDL2 2.32.10-1') {
-    Stop-Build "Unexpected SDL2 package version. Expected 2.32.10-1; found '$sdlPackage'. Update the pinned runtime notice and CI validation deliberately before changing this version."
+if ($sdlPackageExitCode -ne 0 -or $sdlPackage -notmatch '^mingw-w64-ucrt-x86_64-(?:SDL2|sdl2-compat)\s+') {
+    Stop-Build "The SDL2 package is not installed in the active UCRT64 environment: '$sdlPackage'."
 }
+Write-Host "[Aura Player] Using the SDL2 package provided by the configured UCRT64 repository: $sdlPackage" -ForegroundColor Green
 if (-not (Test-Path $sdlConfig) -or -not (Test-Path $sdlDll)) {
     Stop-Build "SDL2 development/runtime package not found under the active UCRT64 prefix: $ucrtPrefix"
 }

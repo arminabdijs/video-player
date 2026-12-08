@@ -1,24 +1,25 @@
 {
   "name": "aura-material-video-player-pro",
   "productName": "Aura Player",
-  "version": "2.5.27",
+  "version": "2.5.31",
   "private": true,
   "description": "Aura Player Linux AppImage/DEB and Windows x64 NSIS setup installers with bundled native libmpv runtime",
   "main": "desktop/main.cjs",
   "scripts": {
     "codec:diagnose": "node scripts/codec-diagnostics.cjs",
-    "test": "node --check scripts/script.js && node --check scripts/media-support.js && node --check scripts/matroska-subtitles.js && node --check scripts/codec-diagnostics.cjs && node --check scripts/build-native-engine.cjs && node --check scripts/build-current-installer.cjs && node --check scripts/electron-before-pack.cjs && node --check desktop/main.cjs && node --check desktop/media-arguments.cjs && node --check desktop/preload.cjs && node --check desktop/pip-preload.cjs && node --check desktop/pip.js && node --check desktop/embedded-mpv-host.cjs && node --check desktop/trusted-renderer.cjs && node --check desktop/native-status.cjs && node --check desktop/process-lifecycle.cjs && node --check tests/process-lifecycle.test.cjs && node --check tests/native-frame-thumbnail-performance.test.cjs && node --test tests/*.test.cjs",
+    "test": "node --check scripts/script.js && node --check scripts/media-support.js && node --check scripts/matroska-subtitles.js && node --check scripts/codec-diagnostics.cjs && node --check scripts/build-native-engine.cjs && node --check scripts/build-current-installer.cjs && node --check scripts/build-debian-deb.cjs && node --check scripts/collect-debian-native-licenses.cjs && node --check scripts/electron-before-pack.cjs && node --check desktop/main.cjs && node --check desktop/media-arguments.cjs && node --check desktop/preload.cjs && node --check desktop/pip-preload.cjs && node --check desktop/pip.js && node --check desktop/embedded-mpv-host.cjs && node --check desktop/trusted-renderer.cjs && node --check desktop/native-status.cjs && node --check desktop/process-lifecycle.cjs && node --check tests/process-lifecycle.test.cjs && node --check tests/debian-deb-installer.test.cjs && node --check tests/native-frame-thumbnail-performance.test.cjs && node --test tests/*.test.cjs",
     "web:serve": "npx serve .",
     "desktop:dev": "npm run native:build && electron .",
     "desktop:dist:linux": "npm run native:build && node scripts/build-linux-packages.cjs",
     "desktop:dist:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Build-Windows-Setup.ps1",
     "desktop:dist": "node -e \"console.error('Build each platform on its own native runner: npm run desktop:dist:linux or npm run desktop:dist:windows.'); process.exit(1)\"",
     "desktop:dist:appimage": "npm run native:build && electron-builder --linux AppImage",
-    "desktop:dist:deb": "npm run native:build && node scripts/build-deb.cjs",
+    "desktop:dist:deb": "bash scripts/build-debian-release.sh",
     "native:build": "node scripts/build-native-engine.cjs",
     "desktop:integrate:linux": "node scripts/integrate-linux-desktop.cjs",
     "desktop:dist:windows:setup": "electron-builder --win nsis --publish never",
-    "desktop:dist:current": "node scripts/build-current-installer.cjs"
+    "desktop:dist:current": "node scripts/build-current-installer.cjs",
+    "desktop:dist:debian": "npm run desktop:dist:deb"
   },
   "devDependencies": {
     "electron": "45.3.2",
@@ -149,7 +150,7 @@
       "perMachine": true,
       "allowElevation": true,
       "shortcutName": "Aura Player",
-      "uninstallDisplayName": "Aura Player 2.5.27",
+      "uninstallDisplayName": "Aura Player 2.5.31",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },
@@ -201,7 +202,7 @@
           "Name": "Aura Player",
           "GenericName": "Media Player",
           "Comment": "Play local video and audio files",
-          "Icon": "info.arminabdi.aura-player",
+          "Icon": "aura-material-video-player-pro",
           "Terminal": "false",
           "Type": "Application",
           "Categories": "AudioVideo;Video;Player;",
@@ -211,7 +212,10 @@
       }
     },
     "beforePack": "scripts/electron-before-pack.cjs",
-    "afterPack": "scripts/electron-after-pack.cjs"
+    "afterPack": "scripts/electron-after-pack.cjs",
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
   },
   "homepage": "https://github.com/arminabdijs/video-player",
   "repository": {

@@ -12,6 +12,10 @@ const workflow = fs.readFileSync(path.join(root, '.github/workflows/desktop-rele
 const windowsPrepare = fs.readFileSync(path.join(root, 'scripts/Prepare-Windows-Native.ps1'), 'utf8');
 const windowsBuilder = fs.readFileSync(path.join(root, 'scripts/Build-Windows-Setup.ps1'), 'utf8');
 const nativeBuilder = fs.readFileSync(path.join(root, 'scripts/build-native-engine.cjs'), 'utf8');
+const codecDiagnostics = fs.readFileSync(path.join(root, 'scripts/codec-diagnostics.cjs'), 'utf8');
+const nativeSource = fs.readFileSync(path.join(root, 'native/mpv-frame-host/main.cpp'), 'utf8');
+const nativeCmake = fs.readFileSync(path.join(root, 'native/mpv-frame-host/CMakeLists.txt'), 'utf8');
+const codecProbeSource = fs.readFileSync(path.join(root, 'native/mpv-frame-host/codec-probe.cpp'), 'utf8');
 // The source archive may be extracted into a pre-created directory, leaving
 // the documentation one level above the app root. Search a small, bounded
 // number of ancestors instead of failing the installer build for this layout.
@@ -78,8 +82,46 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(windowsPrepare, /objdump/);
   assert.match(windowsPrepare, /Unresolved non-system DLL dependency/);
   assert.match(windowsPrepare, /System32/);
-  assert.match(windowsPrepare, /2\.32\.10-1/);
+  assert.match(windowsPrepare, /sdl2-compat/);
+  assert.match(windowsPrepare, /-notmatch/);
   assert.match(nativeBuilder, /verifyWindowsExecutableDependencies/);
+  assert.match(nativeBuilder, /timeout: platform === 'win32' \? 60000 : 30000/);
+  assert.match(nativeBuilder, /stdio: \['ignore', 'pipe', 'inherit'\]/);
+  assert.match(nativeBuilder, /AURA_CODEC_PROBE_LOG/);
+  assert.match(nativeBuilder, /readFileSync\(probeLog, 'utf8'\)/);
+  assert.match(nativeBuilder, /aura-mpv-codec-probe\.exe/);
+  assert.match(nativeBuilder, /AURA_MPV_RUNTIME_DIR/);
+  assert.match(nativeCmake, /add_executable\(aura-mpv-codec-probe codec-probe\.cpp\)/);
+  assert.match(nativeBuilder, /verifyBundledCodecs\(codecProbeExecutable, 'win32'\)/);
+  assert.match(nativeBuilder, /const OPTIONAL_CODECS = \['dca'\]/);
+  assert.doesNotMatch(nativeBuilder, /'eac3', 'dca',/);
+  assert.match(codecProbeSource, /const std::vector<std::string> optional = \{ "dca" \}/);
+  assert.match(nativeSource, /const std::vector<std::string> optional = \{ "dca" \}/);
+  assert.match(codecProbeSource, /SetDllDirectoryA\(runtimeDirectory\)/);
+  assert.match(codecProbeSource, /LoadLibraryA\(libraryPath\.c_str\(\)\)/);
+  assert.match(codecProbeSource, /GetProcAddress/);
+  assert.match(codecProbeSource, /AURA_MPV_RUNTIME_DIR/);
+  assert.doesNotMatch(codecProbeSource, /#include <mpv\/render/);
+  assert.match(nativeCmake, /target_include_directories\(aura-mpv-frame-host PRIVATE/);
+  assert.doesNotMatch(nativeCmake, /target_link_libraries\(aura-mpv-frame-host PRIVATE MPV::MPV/);
+  assert.match(nativeSource, /LoadLibraryW\(libraryPath\.c_str\(\)\)/);
+  assert.match(nativeSource, /GetProcAddress/);
+  assert.match(nativeSource, /loadMpvRuntime\(\)/);
+  assert.match(nativeBuilder, /writeFileSync\(probeLog, `\[node\] launching codec probe/);
+  assert.match(codecDiagnostics, /timeout: process\.platform === 'win32' \? 60000 : 20000/);
+  assert.match(codecDiagnostics, /stdio: \['ignore', 'pipe', 'inherit'\]/);
+  assert.ok(codecDiagnostics.includes('aura-mpv-codec-probe.exe'));
+  assert.match(codecDiagnostics, /native', 'build', 'dist', 'aura-mpv-codec-probe\.exe/);
+  assert.match(codecDiagnostics, /runtimeDirectory: path\.join\(root, 'native', 'dist'\)/);
+  assert.match(codecDiagnostics, /const \{ executable, runtimeDirectory \} = nativeEngine/);
+  assert.match(codecDiagnostics, /AURA_MPV_RUNTIME_DIR = runtimeDirectory/);
+  assert.match(nativeSource, /setProbeOption\("ao", "null"\)/);
+  assert.match(nativeSource, /options accepted; calling mpv_initialize/);
+  assert.match(nativeSource, /codecProbeCheckpoint/);
+  assert.equal(nativeSource.split('void codecProbeCheckpoint(').length - 1, 1);
+  assert.match(nativeSource, /AURA_CODEC_PROBE_LOG/);
+  assert.match(nativeSource, /querying decoder-list/);
+  assert.match(nativeSource, /load-scripts/);
   assert.match(nativeBuilder, /unresolved runtime DLL imports/);
   assert.match(windowsBuilder, /Invoke-Npm @\('ci'/);
   assert.match(windowsBuilder, /AURA_WINDOWS_TOOLCHAIN/);

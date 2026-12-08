@@ -1,153 +1,239 @@
-# Aura Player 2.5.13
+# Aura Player
 
-راهنمای کوتاه ساخت و نصب Aura Player برای **Fedora/Linux، Debian/Ubuntu و Windows 10/11 x64**.
+A desktop media player for **Windows 10/11** and **Linux**, built with Electron and a native **libmpv** playback engine.
 
-> فایل ZIP سورس، نصب‌کننده نیست. خروجی Linux را روی Linux و نصب‌کنندهٔ Windows را روی Windows بسازید؛ باینری native این دو سیستم‌عامل قابل جایگزینی نیست.
+[![Windows installer CI](https://github.com/arminabdijs/video-player/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/desktop-release.yml)
+[![Debian package CI](https://github.com/arminabdijs/video-player/actions/workflows/debian-deb.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/debian-deb.yml)
+[![Release pipeline](https://github.com/arminabdijs/video-player/actions/workflows/release.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/release.yml)
 
-## 1) کدام فایل را نصب کنم؟
+**[Download the latest release](https://github.com/arminabdijs/video-player/releases/latest)** · [All releases](https://github.com/arminabdijs/video-player/releases) · [Report a bug](https://github.com/arminabdijs/video-player/issues/new)
 
-| سیستم‌عامل | فایل | روش نصب |
+---
+
+## Downloads
+
+Use the GitHub Releases page to download the installer that matches your system. Public release assets are published after all platform build and packaging checks pass.
+
+| Operating system | Package | Architecture |
 |---|---|---|
-| Fedora | `*.AppImage` | اجرا مستقیم یا یکپارچه‌سازی با GNOME |
-| Debian / Ubuntu | `*.deb` یا `*.AppImage` | نصب با APT یا اجرای AppImage |
-| Windows 10/11 x64 | `Aura Player-Setup-2.5.13-x64.exe` | Setup مرحله‌ای NSIS |
+| Windows 10/11 | NSIS installer `.exe` | x86-64 |
+| Debian 13 (Trixie) | Debian package `.deb` | amd64 |
+| Compatible Linux distributions | Portable `.AppImage` | x86-64 |
 
-کاربر نهایی فقط به فایل نصب سیستم خودش نیاز دارد؛ Node.js، CMake، Visual Studio و SDKهای توسعه فقط برای **ساخت** برنامه لازم‌اند.
+Open [the latest release](https://github.com/arminabdijs/video-player/releases/latest) and choose the matching file. CI artifacts are development/test outputs; use versioned GitHub Releases for normal installation.
 
-## 2) ساخت در Fedora / Linux
+## Installation
 
-ترمینال را در پوشهٔ پروژه، کنار `package.json` باز کن.
+### Windows 10/11
 
-### نصب پیش‌نیازها
+1. Download the Windows x64 setup file from the latest release.
+2. Run the installer.
+3. Choose an installation directory and complete setup.
+4. Launch Aura Player from the Start menu or desktop shortcut.
 
-```bash
-sudo dnf install -y nodejs npm cmake gcc-c++ pkgconf-pkg-config mpv-devel sdl2-compat-devel mesa-libGL-devel libxcrypt-compat
-```
+The installer contains the prepared native playback runtime. End users do not need Node.js, npm, CMake, MinGW, SDL2 development headers, or the libmpv SDK installed separately. The current installer is not code-signed, so Windows SmartScreen may display an unknown-publisher warning.
 
-نسخه‌ها را بررسی کن؛ Node.js باید 22 یا جدیدتر باشد:
+### Debian 13 (Trixie)
 
-```bash
-node --version
-npm --version
-cmake --version
-```
-
-### ساخت AppImage و DEB
+Download the amd64 `.deb` package and install it with APT:
 
 ```bash
-npm install --no-audit --no-fund
-npm run desktop:dist:current
+DEB="$(find . -maxdepth 1 -type f -name '*.deb' -print -quit)"
+test -n "$DEB" || { echo "No Debian package found in this directory."; exit 1; }
+sudo apt install "$DEB"
 ```
 
-خروجی‌ها در `release/` ساخته می‌شوند:
+APT resolves the declared system dependencies. The release package is built and validated on Debian 13 x86-64. Compatibility with older Debian releases or unrelated distributions is not guaranteed by the DEB package.
 
-- `*.AppImage` برای Fedora و سایر توزیع‌های سازگار Linux x64
-- `*.deb` برای Debian و Ubuntu x64
-
-فهرست‌کردن خروجی‌ها:
+Remove the application with:
 
 ```bash
-find release -maxdepth 1 -type f \( -iname '*.AppImage' -o -iname '*.deb' \) -printf '%f\n'
+sudo apt remove aura-material-video-player-pro
 ```
 
-### اجرای AppImage در Fedora
+### Linux AppImage
+
+Download the x86-64 AppImage, then run:
 
 ```bash
-sudo dnf install -y fuse-libs
-chmod +x "release/Aura Player-2.5.13-linux-x64.AppImage"
-"release/Aura Player-2.5.13-linux-x64.AppImage"
+APPIMAGE="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+test -n "$APPIMAGE" || { echo "No AppImage found in this directory."; exit 1; }
+chmod +x "$APPIMAGE"
+"$APPIMAGE"
 ```
 
-اگر FUSE نصب نمی‌کنی، روش جایگزین:
+The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`). If your desktop environment cannot mount the image, try:
 
 ```bash
-"release/Aura Player-2.5.13-linux-x64.AppImage" --appimage-extract-and-run
+./Aura-Player-2.5.31-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
-### افزودن آیکون به منوی GNOME و Dock
+The AppImage is intended for compatible x86-64 Linux systems. On Debian 13, the native DEB package is the preferred integrated installation.
 
-AppImage را به محل ثابت منتقل کن و از ریشهٔ پروژه اجرا کن:
+---
 
-```bash
-mkdir -p "$HOME/Applications"
-install -Dm755 "release/Aura Player-2.5.13-linux-x64.AppImage" "$HOME/Applications/Aura Player.AppImage"
-npm run desktop:integrate:linux -- "$HOME/Applications/Aura Player.AppImage"
-```
+## Features
 
-سپس Aura Player را از Applications اجرا و روی آیکون آن در Dock گزینهٔ **Add to Favorites** را انتخاب کن. بعد از یکپارچه‌سازی، فایل AppImage را دستی جابه‌جا نکن. این روش جایگزین Gear Lever است؛ برای یک AppImage هر دو روش را هم‌زمان استفاده نکن.
+- Native video playback powered by libmpv.
+- Local media library with folder scanning, filtering, and sorting.
+- Folder playlist with current-item and playing-state indicators.
+- Search within the open playlist.
+- Playlist navigation, shuffle, and repeat controls.
+- Embedded subtitle tracks and external subtitle loading.
+- Subtitle styling, size, position, and delay controls.
+- Playback speed, volume, seek, aspect-ratio, and fullscreen controls.
+- Picture-in-Picture playback.
+- Video thumbnails and media metadata workflows.
+- Keyboard-operable interface, responsive layout, and Persian RTL UI.
 
-### نصب DEB در Debian / Ubuntu
+Codec availability depends on the native libmpv/FFmpeg runtime bundled in each platform release. DCA/DTS decoding is optional and may not be present in every platform runtime; the bundled codec inventory records optional decoders that are unavailable. Consult the release notes and third-party notices that accompany each build.
 
-```bash
-sudo apt install ./release/*.deb
-```
+## Keyboard shortcuts
 
-اگر چند فایل DEB در پوشه وجود دارد، نام فایل موردنظر را به‌جای wildcard قرار بده. DEB برای Fedora نیست؛ در Fedora از AppImage استفاده کن.
+Shortcuts are active in the player workspace and are ignored while editing text fields. The complete searchable shortcut reference is available in the player from the quick-controls menu or with `?`.
 
-## 3) ساخت Windows Setup بدون نصب ابزار روی کامپیوتر توسعه‌دهنده
-
-برای ساخت فایل نصبی ویندوز لازم نیست روی کامپیوتر خودت Node.js، Visual Studio، CMake، MinGW، SDL2 یا MPV نصب کنی. پروژه را در GitHub قرار بده و از مسیر **GitHub → Actions → Windows installer → Run workflow** ساخت را اجرا کن. GitHub یک Windows runner موقت می‌سازد، ابزارهای کامپایل را فقط همان‌جا آماده می‌کند، موتور native و وابستگی‌های DLL را بررسی می‌کند و در پایان فایل NSIS را به‌صورت Artifact تحویل می‌دهد.
-
-### مراحل انتشار
-
-1. محتوای پروژه را در repository خودت commit و push کن.
-2. در GitHub وارد تب **Actions** شو.
-3. Workflow با نام **Windows installer** را انتخاب کن.
-4. **Run workflow** را اجرا کن.
-5. پس از موفقیت job ویندوز، Artifact با نام `Aura-Player-Windows-Setup-x64` را دانلود کن. داخل آن فایل `Aura Player-Setup-2.5.13-x64.exe` قرار می‌گیرد.
-
-Workflow از نسخهٔ رسمی LGPL ویندوزی libmpv استفاده می‌کند و SHA-256 آرشیو SDK را قبل از استخراج بررسی می‌کند. SDL2 و ابزارهای کامپایل در Windows runner آماده می‌شوند؛ DLLهای runtime موردنیاز در `native/dist` جمع‌آوری و داخل Setup قرار می‌گیرند. Node، CMake، MinGW، Visual Studio، MPV و SDL2 ابزارهای ساخت هستند، نه پیش‌نیاز کاربر نهایی.
-
-ساخت پیش از بسته‌بندی تست‌ها، فهرست decoderهای موردنیاز و وابستگی‌های DLL را بررسی می‌کند. اگر dependency ناشناخته یا codec لازم وجود نداشته باشد، job شکست می‌خورد و Artifact ناقص منتشر نمی‌شود.
-
-> در این محیط فعلی فایل EXE ویندوز تولید نشده؛ برای تولید واقعی باید Workflow روی Windows runner اجرا شود. فایل ZIP سورس به‌تنهایی نصب‌کننده نیست.
-
-## 4) نصب و استفاده در Windows
-
-برای کاربر نهایی فقط Setup لازم است؛ Node.js، npm، CMake، MinGW، Visual Studio، SDL2، libmpv و FFmpeg به‌صورت جداگانه نصب نمی‌شوند. برنامه موتور و DLLهای runtime خود را از پوشهٔ resources خودش بارگذاری می‌کند. درایور گرافیک/صوت و مؤلفه‌های سیستمی ویندوز همچنان متعلق به خود ویندوز هستند.
-
-1. روی `Aura Player-Setup-2.5.13-x64.exe` دوبار کلیک کن.
-2. اجازهٔ Administrator را تأیید کن.
-3. مسیر نصب را انتخاب و Install را بزن.
-4. برنامه در Start Menu و در صورت فعال‌بودن گزینه، روی Desktop میانبر خواهد داشت.
-
-برای بازشدن ویدیوها با Aura Player: روی ویدیو راست‌کلیک → **Open with** → **Choose another app** → Aura Player → **Always**.
-
-در GNOME نیز روی ویدیو راست‌کلیک → **Open With** → Aura Player را انتخاب کن و در صورت نمایش، آن را Default قرار بده.
-
-## 5) جزئیات ساخت خودکار و محل ذخیره‌سازی
-
-- ساخت Windows فقط روی runner ویندوز GitHub اجرا می‌شود؛ ابزارهای کامپایل روی رایانهٔ توسعه‌دهنده نصب نمی‌شوند.
-- دانلود SDK و نصب ابزارهای ساخت فقط هنگام Build انجام می‌شود. خود برنامه در زمان اجرا برای بارگذاری موتور پخش به اینترنت، Node.js، npm، Python، CMake، MPV یا SDL2 سیستم وابسته نیست.
-- فایل‌های اجرایی و DLLهای native داخل `resources/native` نصب می‌شوند. تنظیمات Chromium/Electron و cache تصاویر بندانگشتی در مسیر استاندارد دادهٔ کاربر ویندوز ذخیره می‌شوند تا برنامه برای نوشتن داخل `Program Files` به مجوز Administrator نیاز نداشته باشد.
-- برای Windows 10/11 x64 ساخته می‌شود. درایور گرافیک/صوت و کتابخانه‌های سیستمی خود ویندوز جزو runtime قابل‌جایگزینی برنامه نیستند.
-- Artifact فقط پس از عبور تست‌ها، بررسی decoderها و audit وابستگی‌های DLL آپلود می‌شود.
-- فایل Setup در این پیکربندی امضای کد تجاری ندارد؛ ممکن است Windows SmartScreen هنگام اولین اجرا هشدار ناشر ناشناس نشان دهد.
-
-## 6) عیب‌یابی سریع
-
-| خطا | اقدام |
+| Key | Action |
 |---|---|
-| `libfuse.so.2` در Fedora | `sudo dnf install fuse-libs` |
-| ساخت به‌دلیل نبود `node` یا `npm` متوقف شد | مرحلهٔ Setup در Workflow از Node.js روی runner استفاده می‌کند؛ اجرای محلی اسکریپت بدون Node پشتیبانی نمی‌شود |
-| `mpv/client.h` یا import library پیدا نشد | دانلود/استخراج SDK در مرحلهٔ Prepare را بررسی کن؛ build تا رفع مشکل متوقف می‌شود |
-| `SDL2Config.cmake` پیدا نشد | نصب بستهٔ SDL2 در مرحلهٔ MSYS2 و مسیر UCRT64 runner را بررسی کن |
-| وابستگی DLL حل‌نشده | Build عمداً قبل از تولید Installer متوقف می‌شود؛ dependency گزارش‌شده باید به runtime closure اضافه شود |
-| آیکون قدیمی در Dock | Favorite قدیمی را حذف و Launcher جدید را دوباره Pin کن |
-| تست یا ساخت شکست خورد | اولین خطای واقعی را بررسی کن؛ فایل ناقص `release/` نصب‌کنندهٔ معتبر نیست |
+| `Space` or `K` | Play / Pause |
+| `←` / `→` | Seek backward / forward 10 seconds |
+| `Shift` + `←` / `→` | Seek 30 seconds |
+| `Ctrl` + `←` / `→` | Seek 60 seconds |
+| `J` / `L` | Seek backward / forward 10 seconds |
+| `Home` / `End` | Go to the beginning / end |
+| `0`–`9` | Seek to 0%–90% of the video |
+| `↑` / `↓` | Increase / decrease volume |
+| `M` | Mute / unmute |
+| `[` or `,` / `]` or `.` | Decrease / increase playback speed |
+| `=` or `+` | Restore normal speed |
+| `N` / `P` | Next / previous playlist item |
+| `R` | Toggle shuffle |
+| `Shift` + `L` | Toggle repeat |
+| `C` | Cycle subtitle track |
+| `A` | Cycle video aspect mode |
+| `F` | Toggle fullscreen |
+| `I` | Toggle Picture-in-Picture |
+| `Ctrl` + `S` | Capture the current frame |
+| `?` | Open the searchable shortcut reference |
+| `Esc` | Close the topmost open panel; if no panel is open, pause playback |
 
-## 7) نکات انتشار
+### Window and panel behavior
 
-- `npm test` باید بدون شکست تمام شود.
-- هر خروجی را روی سیستم‌عامل مقصد بساز و واقعاً نصب و اجرا کن.
-- بازکردن ویدیو با Open With، صدا/تصویر، زیرنویس، توقف و بستن برنامه را آزمایش کن.
-- خروجی Windows و Linux را با هم قاطی نکن.
-- هشدارهای `npm audit` را جداگانه بررسی کن؛ بدون بررسی `npm audit fix --force` اجرا نکن.
-- سورس ZIP با فایل نصبی نهایی یکی نیست.
+Aura Player uses a consistent dismissal order. Pressing `Esc` closes one topmost open menu or panel at a time (quick menu, shortcut reference, subtitle/speed panel, playlist drawer). It does not stop or restart the current media. When no panel is open, `Esc` pauses playback whether the player is fullscreen or windowed. Use `F` to leave fullscreen. While typing in an editable field, `Esc` is left to that field or dialog.
 
-## منابع فنی
+Non-modal panels can also be dismissed by clicking outside them. The playlist toolbar button toggles the playlist drawer, so the close icon is not the only way to dismiss it.
 
-- [mpv 0.42.0 — Windows libmpv LGPL build](https://github.com/mpv-player/mpv/releases/tag/v0.42.0)
-- [MSYS2 UCRT64 SDL2 package](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-SDL2)
-- [MSYS2 setup action](https://github.com/msys2/setup-msys2)
-- [Electron Builder — NSIS](https://www.electron.build/nsis)
+---
+
+## Verify downloaded files
+
+Every public release includes `SHA256SUMS.txt`. From the directory containing the downloaded files:
+
+```bash
+sha256sum --check SHA256SUMS.txt
+```
+
+In Windows PowerShell, verify an installer with:
+
+```powershell
+Get-FileHash .\Aura-Player-Setup-2.5.31-x64.exe -Algorithm SHA256
+```
+
+Compare the computed hash with the matching entry in `SHA256SUMS.txt`.
+
+## Build from source
+
+### Requirements
+
+- Git
+- Node.js 22 or newer and npm
+- A supported compiler and CMake toolchain for the target OS
+- Platform-specific libmpv/FFmpeg and SDL2 development files
+
+Build native components on the same operating system as the target package. A Windows native helper is not interchangeable with a Linux build.
+
+### Common checks
+
+```bash
+npm ci
+npm test
+```
+
+### Linux
+
+Build on Linux x86-64 with the required native development packages:
+
+```bash
+npm run desktop:dist:linux
+```
+
+### Debian 13
+
+Build on Debian 13 Trixie x86-64 using the Debian dependencies documented in the repository:
+
+```bash
+npm run desktop:dist:deb
+```
+
+### Windows
+
+Run PowerShell on Windows x64 with the configured MSYS2 UCRT64 and libmpv SDK/runtime:
+
+```powershell
+npm run desktop:dist:windows
+```
+
+Build output is written to `release/`. A successful packaging command alone is not release acceptance: install the package on its target OS and smoke-test actual media playback, seeking, audio, subtitles, Picture-in-Picture, and panel dismissal.
+
+## Automated releases
+
+A version tag matching `v*` starts the release pipeline:
+
+1. Windows x64 builds the NSIS installer and audits the bundled native DLL dependencies.
+2. Debian 13 builds the DEB and Linux x86-64 AppImage.
+3. The pipeline validates the packages, collects all three installers, generates `SHA256SUMS.txt`, and publishes a GitHub Release.
+
+The version in `package.json` must match the tag. For this source version, the intended tag is:
+
+```bash
+git tag v2.5.31
+git push origin v2.5.31
+```
+
+Do not create the tag until all release jobs pass on the final source commit.
+
+## Project structure
+
+- `desktop/` — Electron main process, preload bridges, and native playback integration.
+- `native/` — native libmpv frame host and the standalone codec validation probe.
+- `scripts/` — native builds, packaging, diagnostics, and desktop integration.
+- `css/` — design system and accessibility/UX refinements.
+- `tests/` — automated functional and regression tests.
+- `assets/` — application icons and artwork.
+
+## Troubleshooting
+
+- **AppImage does not start:** make it executable or try `--appimage-extract-and-run`.
+- **DEB dependency error:** use Debian 13 amd64 and install with APT so declared system dependencies can be resolved.
+- **No audio:** check the selected audio track, mute state, and system output device.
+- **No subtitles:** select an embedded track or load a supported external subtitle file.
+- **A panel blocks the player:** press `Esc`, click outside a non-modal panel, or select its toolbar toggle again.
+- **Windows SmartScreen warning:** the installer is not currently code-signed. Download installers only from this repository's Releases.
+- **A package fails to install:** verify its SHA-256 checksum, then report your OS version and the exact error.
+
+For bug reports, include the Aura Player version, operating system, architecture, steps to reproduce, and relevant logs. Do not attach copyrighted media files; a short reproducible sample or metadata is usually sufficient.
+
+## Third-party components and licensing
+
+Aura Player incorporates third-party software. Review [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the license files included with each platform runtime. This repository does not currently declare a top-level project license. Do not assume the project source is licensed for redistribution or modification beyond rights granted by applicable third-party licenses.
+
+## Security
+
+Do not report security vulnerabilities in public issues. Contact the repository maintainer through the [GitHub profile](https://github.com/arminabdijs).
+
+---
+
+<p align="center">
+  <strong>Aura Player</strong><br>
+  Windows · Debian · Linux<br>
+  <a href="https://github.com/arminabdijs/video-player">Source code and releases</a>
+</p>

@@ -23,15 +23,9 @@ endif()
 
 if (WIN32)
   set(MPV_INCLUDE_DIR "$ENV{MPV_INCLUDE_DIR}" CACHE PATH "Directory containing mpv/client.h")
-  set(MPV_LIBRARY "$ENV{MPV_LIB}" CACHE FILEPATH "Import library for libmpv")
-  if (NOT MPV_INCLUDE_DIR OR NOT MPV_LIBRARY)
-    message(FATAL_ERROR "Set MPV_INCLUDE_DIR and MPV_LIB for the bundled Windows libmpv SDK.")
+  if (NOT MPV_INCLUDE_DIR)
+    message(FATAL_ERROR "Set MPV_INCLUDE_DIR for the bundled Windows libmpv SDK.")
   endif()
-  add_library(MPV::MPV UNKNOWN IMPORTED)
-  set_target_properties(MPV::MPV PROPERTIES
-    IMPORTED_LOCATION "${MPV_LIBRARY}"
-    INTERFACE_INCLUDE_DIRECTORIES "${MPV_INCLUDE_DIR}"
-  )
 else()
   if (NOT PkgConfig_FOUND)
     message(FATAL_ERROR "pkg-config is required to locate libmpv on Linux.")
@@ -41,9 +35,21 @@ else()
 endif()
 
 add_executable(aura-mpv-frame-host main.cpp)
+if (WIN32)
+  # This tiny probe intentionally has no static libmpv/SDL/OpenGL imports.
+  # It loads the bundled libmpv at runtime so codec checks cannot hang before main().
+  add_executable(aura-mpv-codec-probe codec-probe.cpp)
+  target_include_directories(aura-mpv-codec-probe PRIVATE "${MPV_INCLUDE_DIR}")
+  if (MINGW)
+    target_link_options(aura-mpv-codec-probe PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  set_target_properties(aura-mpv-codec-probe PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/dist"
+  )
+endif()
 target_link_libraries(aura-mpv-frame-host PRIVATE ${AURA_SDL_TARGET} OpenGL::GL)
 if (WIN32)
-  target_link_libraries(aura-mpv-frame-host PRIVATE MPV::MPV)
+  target_include_directories(aura-mpv-frame-host PRIVATE "${MPV_INCLUDE_DIR}")
   if (MINGW)
     # Keep the helper independent from MinGW compiler-runtime DLLs. libmpv and
     # SDL2 remain dynamically linked and are shipped beside the helper.

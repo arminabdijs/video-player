@@ -28,31 +28,52 @@ function parseVideoDecoders(output) { return parseDecoderNames(output, VIDEO_DEC
 function parseAudioDecoders(output) { return parseDecoderNames(output, AUDIO_DECODERS); }
 
 function resolveNativeEngine() {
-  const executable = process.platform === 'win32' ? 'aura-mpv-frame-host.exe' : 'aura-mpv-frame-host';
   const root = path.resolve(__dirname, '..');
+  if (process.platform === 'win32') {
+    // The standalone probe is a build-time diagnostic tool, not an installed app resource.
+    // It lives under native/build while the matching DLL bundle lives under native/dist.
+    const candidates = [
+      {
+        executable: path.join(root, 'native', 'build', 'dist', 'aura-mpv-codec-probe.exe'),
+        runtimeDirectory: path.join(root, 'native', 'dist'),
+      },
+      {
+        executable: path.join(root, 'native', 'dist', 'aura-mpv-codec-probe.exe'),
+        runtimeDirectory: path.join(root, 'native', 'dist'),
+      },
+    ];
+    return candidates.find((entry) => fs.existsSync(entry.executable) && fs.statSync(entry.executable).isFile()) || null;
+  }
+
   const candidates = [
-    path.join(root, 'native', 'dist', executable),
-    path.join(process.resourcesPath || '', 'native', executable),
+    path.join(root, 'native', 'dist', 'aura-mpv-frame-host'),
+    path.join(process.resourcesPath || '', 'native', 'aura-mpv-frame-host'),
   ];
-  return candidates.find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()) || null;
+  const executable = candidates.find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+  return executable ? { executable, runtimeDirectory: path.dirname(executable) } : null;
 }
 
 function main() {
-  const executable = resolveNativeEngine();
-  if (!executable) {
+  const nativeEngine = resolveNativeEngine();
+  if (!nativeEngine) {
     console.error('[Aura Player] Embedded libmpv runtime is not built. Run `npm run native:build` first.');
     process.exitCode = 1;
     return;
   }
 
-  const runtimeDirectory = path.dirname(executable);
+  const { executable, runtimeDirectory } = nativeEngine;
   const env = { ...process.env };
-  if (process.platform === 'win32') env.PATH = `${runtimeDirectory}${path.delimiter}${env.PATH || ''}`;
-  else env.LD_LIBRARY_PATH = `${path.join(runtimeDirectory, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  if (process.platform === 'win32') {
+    env.PATH = `${runtimeDirectory}${path.delimiter}${env.PATH || ''}`;
+    env.AURA_MPV_RUNTIME_DIR = runtimeDirectory;
+  } else {
+    env.LD_LIBRARY_PATH = `${path.join(runtimeDirectory, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  }
 
   const result = spawnSync(executable, ['--diagnose-codecs'], {
     encoding: 'utf8',
-    timeout: 20000,
+    stdio: ['ignore', 'pipe', 'inherit'], // Keep JSON on stdout and stream native diagnostic messages.
+    timeout: process.platform === 'win32' ? 60000 : 20000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
     env,
@@ -74,6 +95,9 @@ function main() {
   }
 
   console.log(`Embedded libmpv decoder inventory (${decoders.length} entries):`);
+  if (Array.isArray(report.missingOptional) && report.missingOptional.length) {
+    console.warn(`Optional decoder(s) unavailable in this runtime: ${report.missingOptional.join(', ')}`);
+  }
   if (Array.isArray(report.missingRequired) && report.missingRequired.length) {
     console.error(`Missing required decoders: ${report.missingRequired.join(', ')}`);
     process.exitCode = 2;

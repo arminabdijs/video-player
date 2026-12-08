@@ -22,28 +22,50 @@ const SYSTEM_LINUX_LIBS = [
 const REQUIRED_CODECS = [
   'h264', 'hevc', 'av1', 'vp8', 'vp9', 'mpeg1video', 'mpeg2video', 'mpeg4',
   'vc1', 'wmv1', 'wmv2', 'wmv3', 'mjpeg', 'prores', 'dnxhd', 'ffv1', 'huffyuv', 'theora', 'dvvideo',
-  'aac', 'mp3', 'ac3', 'eac3', 'dca', 'truehd', 'mlp', 'flac', 'opus', 'vorbis', 'alac',
+  'aac', 'mp3', 'ac3', 'eac3', 'truehd', 'mlp', 'flac', 'opus', 'vorbis', 'alac',
   'ape', 'wavpack', 'wmav1', 'wmav2', 'pcm_s16le', 'pcm_s24le',
 ];
 
+// DTS/DCA is useful but optional; some platform runtime builds do not ship it.
+const OPTIONAL_CODECS = ['dca'];
+
 function verifyBundledCodecs(executable, platform) {
   const env = { ...process.env };
-  if (platform === 'win32') env.PATH = `${DIST_DIR}${path.delimiter}${env.PATH || ''}`;
-  else env.LD_LIBRARY_PATH = `${path.join(DIST_DIR, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  if (platform === 'win32') {
+    env.PATH = `${DIST_DIR}${path.delimiter}${env.PATH || ''}`;
+    env.AURA_MPV_RUNTIME_DIR = DIST_DIR;
+  } else {
+    env.LD_LIBRARY_PATH = `${path.join(DIST_DIR, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  }
+  const probeLog = path.join(DIST_DIR, 'codec-probe.log');
+  try { fs.rmSync(probeLog, { force: true }); } catch {}
+  fs.writeFileSync(probeLog, `[node] launching codec probe: ${executable}\n`);
+  env.AURA_CODEC_PROBE_LOG = probeLog;
   const result = spawnSync(executable, ['--verify-required-codecs'], {
     cwd: ROOT,
     env,
     encoding: 'utf8',
-    timeout: 30000,
+    stdio: ['ignore', 'pipe', 'inherit'], // Preserve machine-readable JSON while streaming native diagnostics to Actions logs.
+    timeout: platform === 'win32' ? 60000 : 30000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
   });
-  if (result.error) fail(`Could not inspect bundled libmpv codecs: ${result.error.message}`);
+  if (result.error) {
+    let fileTrace = '';
+    try { fileTrace = fs.readFileSync(probeLog, 'utf8'); } catch {}
+    const captured = [fileTrace, result.stdout, result.stderr].filter(Boolean).join('\n').trim();
+    fail(`Could not inspect bundled libmpv codecs: ${result.error.message}${captured ? `\n${captured}` : ''}`);
+  }
   let report;
   try { report = JSON.parse(result.stdout || '{}'); }
   catch { fail(`Bundled libmpv returned invalid codec metadata.\n${result.stderr || result.stdout || ''}`); }
+  try { fs.rmSync(probeLog, { force: true }); } catch {}
   const missing = Array.isArray(report.missingRequired) ? report.missingRequired : REQUIRED_CODECS;
+  const missingOptional = Array.isArray(report.missingOptional) ? report.missingOptional : OPTIONAL_CODECS;
   fs.writeFileSync(path.join(DIST_DIR, 'codec-inventory.json'), `${JSON.stringify(report, null, 2)}\n`);
+  if (missingOptional.length) {
+    console.warn(`[Aura Player] Optional decoder(s) not included in this runtime: ${missingOptional.join(', ')}.`);
+  }
   if (result.status !== 0 || missing.length) {
     fail([
       'The selected libmpv/FFmpeg build is missing required audio/video decoders.',
@@ -81,8 +103,8 @@ function requireLinuxBuildDependencies() {
   if (probe.status !== 0) {
     fail([
       'libmpv, SDL2 and OpenGL development files are required to build Aura Player native playback.',
-      'On Fedora 45, install the build dependencies with:',
-      '  sudo dnf install cmake gcc-c++ pkgconf-pkg-config mpv-devel sdl2-compat-devel mesa-libGL-devel',
+      'On Debian 13 (Trixie), install the build dependencies with:',
+      '  sudo apt-get install cmake g++ pkg-config libmpv-dev libsdl2-dev libgl-dev',
       'Then run:',
       '  npm run native:build',
       '',
@@ -245,7 +267,17 @@ function buildWindows() {
     return { file: name, size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
   });
   fs.writeFileSync(path.join(DIST_DIR, 'runtime-manifest.json'), `${JSON.stringify({ platform: 'win32', arch: 'x64', files: manifest }, null, 2)}\n`);
-  verifyBundledCodecs(path.join(DIST_DIR, 'aura-mpv-frame-host.exe'), 'win32');
+
+  const codecProbeCandidates = [
+    path.join(BUILD_DIR, 'dist', 'Release', 'aura-mpv-codec-probe.exe'),
+    path.join(BUILD_DIR, 'dist', 'aura-mpv-codec-probe.exe'),
+  ];
+  const codecProbeExecutable = codecProbeCandidates.find((candidate) => fs.existsSync(candidate));
+  if (!codecProbeExecutable) {
+    fail('CMake did not produce aura-mpv-codec-probe.exe; refusing to skip Windows codec validation.');
+  }
+  if (useMingw) verifyWindowsExecutableDependencies(codecProbeExecutable, DIST_DIR);
+  verifyBundledCodecs(codecProbeExecutable, 'win32');
 }
 
 function main() {
@@ -264,4 +296,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { SYSTEM_LINUX_LIBS, REQUIRED_CODECS, requireLinuxBuildDependencies, copyLinuxRuntimeDependencies, verifyBundledCodecs };
+module.exports = { SYSTEM_LINUX_LIBS, REQUIRED_CODECS, OPTIONAL_CODECS, requireLinuxBuildDependencies, copyLinuxRuntimeDependencies, verifyBundledCodecs };

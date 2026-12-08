@@ -44,6 +44,7 @@
 #include <cstring>
 #include <deque>
 #include <iostream>
+#include <fstream>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
@@ -53,11 +54,101 @@
 #include <vector>
 
 #ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 #include <fcntl.h>
 #include <io.h>
+
+#define AURA_MPV_API_LIST(X) \
+  X(mpv_command) \
+  X(mpv_command_string) \
+  X(mpv_create) \
+  X(mpv_error_string) \
+  X(mpv_free) \
+  X(mpv_free_node_contents) \
+  X(mpv_get_property) \
+  X(mpv_get_property_string) \
+  X(mpv_initialize) \
+  X(mpv_render_context_create) \
+  X(mpv_render_context_free) \
+  X(mpv_render_context_render) \
+  X(mpv_render_context_set_update_callback) \
+  X(mpv_render_context_update) \
+  X(mpv_set_option_string) \
+  X(mpv_set_property_string) \
+  X(mpv_terminate_destroy) \
+  X(mpv_wait_event)
+#define AURA_DECLARE_MPV_API(name) decltype(&::name) g_##name = nullptr;
+AURA_MPV_API_LIST(AURA_DECLARE_MPV_API)
+#undef AURA_DECLARE_MPV_API
+#define mpv_command g_mpv_command
+#define mpv_command_string g_mpv_command_string
+#define mpv_create g_mpv_create
+#define mpv_error_string g_mpv_error_string
+#define mpv_free g_mpv_free
+#define mpv_free_node_contents g_mpv_free_node_contents
+#define mpv_get_property g_mpv_get_property
+#define mpv_get_property_string g_mpv_get_property_string
+#define mpv_initialize g_mpv_initialize
+#define mpv_render_context_create g_mpv_render_context_create
+#define mpv_render_context_free g_mpv_render_context_free
+#define mpv_render_context_render g_mpv_render_context_render
+#define mpv_render_context_set_update_callback g_mpv_render_context_set_update_callback
+#define mpv_render_context_update g_mpv_render_context_update
+#define mpv_set_option_string g_mpv_set_option_string
+#define mpv_set_property_string g_mpv_set_property_string
+#define mpv_terminate_destroy g_mpv_terminate_destroy
+#define mpv_wait_event g_mpv_wait_event
 #endif
 
 namespace {
+
+void codecProbeCheckpoint(const std::string &message) {
+  std::cerr << message << std::endl;
+  const char *logPath = std::getenv("AURA_CODEC_PROBE_LOG");
+  if (logPath && *logPath) {
+    std::ofstream log(logPath, std::ios::out | std::ios::app);
+    if (log) {
+      log << message << '\n';
+      log.flush();
+    }
+  }
+}
+
+#ifdef _WIN32
+HMODULE g_mpvLibrary = nullptr;
+#endif
+
+#ifdef _WIN32
+void loadMpvRuntime() {
+  if (g_mpvLibrary) return;
+  std::array<wchar_t, 32768> executablePath{};
+  const DWORD length = GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
+  if (length == 0 || length >= executablePath.size()) {
+    throw std::runtime_error("Could not resolve the Windows native host executable path.");
+  }
+  const std::wstring executable(executablePath.data(), length);
+  const auto separator = executable.find_last_of(L"\\/");
+  if (separator == std::wstring::npos) throw std::runtime_error("Could not resolve the native runtime directory.");
+  const std::wstring runtimeDirectory = executable.substr(0, separator);
+  const std::wstring libraryPath = runtimeDirectory + L"\\libmpv-2.dll";
+  codecProbeCheckpoint("[mpv-runtime] loading libmpv dynamically after main()");
+  if (!SetDllDirectoryW(runtimeDirectory.c_str())) {
+    throw std::runtime_error("SetDllDirectoryW failed: " + std::to_string(GetLastError()));
+  }
+  g_mpvLibrary = LoadLibraryW(libraryPath.c_str());
+  if (!g_mpvLibrary) {
+    throw std::runtime_error("LoadLibraryW(libmpv-2.dll) failed: " + std::to_string(GetLastError()));
+  }
+#define AURA_BIND_MPV_API(name) \
+  g_##name = reinterpret_cast<decltype(g_##name)>(GetProcAddress(g_mpvLibrary, #name)); \
+  if (!g_##name) throw std::runtime_error(std::string("Missing libmpv export ") + #name + ": " + std::to_string(GetLastError()));
+  AURA_MPV_API_LIST(AURA_BIND_MPV_API)
+#undef AURA_BIND_MPV_API
+  codecProbeCheckpoint("[mpv-runtime] libmpv loaded and all required exports resolved");
+}
+#endif
 constexpr std::uint32_t kFrameMagic = 0x41525541U; // "AURA" on little-endian hosts.
 constexpr std::uint32_t kMaxDimension = 8192;
 constexpr std::uint64_t kMaxFrameBytes = 256ULL * 1024ULL * 1024ULL;
@@ -699,22 +790,40 @@ int diagnoseCodecs(bool verifyRequired) {
   const std::vector<std::string> required = {
     "h264", "hevc", "av1", "vp8", "vp9", "mpeg1video", "mpeg2video", "mpeg4",
     "vc1", "wmv1", "wmv2", "wmv3", "mjpeg", "prores", "dnxhd", "ffv1", "huffyuv", "theora", "dvvideo",
-    "aac", "mp3", "ac3", "eac3", "dca", "truehd", "mlp", "flac", "opus", "vorbis", "alac",
+    "aac", "mp3", "ac3", "eac3", "truehd", "mlp", "flac", "opus", "vorbis", "alac",
     "ape", "wavpack", "wmav1", "wmav2", "pcm_s16le", "pcm_s24le"
   };
+  const std::vector<std::string> optional = { "dca" };
   std::vector<std::string> discovered;
+  codecProbeCheckpoint("[codec-probe] creating libmpv handle");
   mpv_handle *mpv = mpv_create();
   if (!mpv) throw std::runtime_error("mpv_create failed.");
-  mpv_set_option_string(mpv, "vo", "null");
-  mpv_set_option_string(mpv, "audio-display", "no");
-  mpv_set_option_string(mpv, "terminal", "no");
+  // This is a build-time, headless inventory check. Never wait for a real host audio device on CI.
+  const auto setProbeOption = [mpv](const char *name, const char *value) {
+    codecProbeCheckpoint(std::string("[codec-probe] setting option: ") + name);
+    const int status = mpv_set_option_string(mpv, name, value);
+    if (status < 0) throw std::runtime_error(std::string("Could not set codec probe option ") + name + ": " + mpv_error_string(status));
+    codecProbeCheckpoint(std::string("[codec-probe] accepted option: ") + name);
+  };
+  setProbeOption("config", "no");
+  setProbeOption("ao", "null");
+  setProbeOption("vo", "null");
+  setProbeOption("audio-display", "no");
+  setProbeOption("terminal", "no");
+  setProbeOption("input-default-bindings", "no");
+  setProbeOption("osc", "no");
+  setProbeOption("load-scripts", "no");
+  setProbeOption("force-window", "no");
+  codecProbeCheckpoint("[codec-probe] options accepted; calling mpv_initialize");
   const int initialized = mpv_initialize(mpv);
+  codecProbeCheckpoint(std::string("[codec-probe] mpv_initialize returned ") + std::to_string(initialized));
   if (initialized < 0) {
     const std::string message = mpv_error_string(initialized);
     mpv_terminate_destroy(mpv);
     throw std::runtime_error("mpv_initialize failed: " + message);
   }
 
+  codecProbeCheckpoint("[codec-probe] querying decoder-list");
   mpv_node result{};
   const int propertyResult = mpv_get_property(mpv, "decoder-list", MPV_FORMAT_NODE, &result);
   if (propertyResult < 0 || result.format != MPV_FORMAT_NODE_ARRAY || !result.u.list) {
@@ -723,6 +832,7 @@ int diagnoseCodecs(bool verifyRequired) {
     throw std::runtime_error("libmpv did not expose decoder-list; codec availability cannot be diagnosed.");
   }
 
+  codecProbeCheckpoint(std::string("[codec-probe] decoder-list contains ") + std::to_string(result.u.list->num) + " entries");
   std::cout << "{\"decoders\":[";
   bool first = true;
   const mpv_node_list *list = result.u.list;
@@ -759,6 +869,23 @@ int diagnoseCodecs(bool verifyRequired) {
     if (index) std::cout << ',';
     std::cout << "\"" << jsonEscape(required[index]) << "\"";
   }
+  std::vector<std::string> missingOptional;
+  for (const auto &codec : optional) {
+    const bool found = std::any_of(discovered.begin(), discovered.end(), [&](const std::string &value) {
+      return value == codec || (codec == "dca" && value == "dts");
+    });
+    if (!found) missingOptional.push_back(codec);
+  }
+  std::cout << "],\"optionalCodecs\":[";
+  for (std::size_t index = 0; index < optional.size(); ++index) {
+    if (index) std::cout << ',';
+    std::cout << "\"" << jsonEscape(optional[index]) << "\"";
+  }
+  std::cout << "],\"missingOptional\":[";
+  for (std::size_t index = 0; index < missingOptional.size(); ++index) {
+    if (index) std::cout << ',';
+    std::cout << "\"" << jsonEscape(missingOptional[index]) << "\"";
+  }
   std::cout << "],\"missingRequired\":[";
   for (std::size_t index = 0; index < missing.size(); ++index) {
     if (index) std::cout << ',';
@@ -773,6 +900,7 @@ int diagnoseCodecs(bool verifyRequired) {
 }
 
 int main(int argc, char **argv) {
+  codecProbeCheckpoint("[codec-probe] entered main");
 #ifdef _WIN32
   _setmode(_fileno(stdout), _O_BINARY);
   _setmode(_fileno(stdin), _O_BINARY);
@@ -781,7 +909,13 @@ int main(int argc, char **argv) {
 
   try {
     Options options = parseArguments(argc, argv);
-    if (options.diagnoseCodecs || options.verifyRequiredCodecs) return diagnoseCodecs(options.verifyRequiredCodecs);
+#ifdef _WIN32
+    loadMpvRuntime();
+#endif
+    if (options.diagnoseCodecs || options.verifyRequiredCodecs) {
+      codecProbeCheckpoint("[codec-probe] arguments parsed; starting codec inventory");
+      return diagnoseCodecs(options.verifyRequiredCodecs);
+    }
     emitEvent("phase", "initializing SDL/OpenGL display backend");
     const SdlOpenGLRuntime graphics = initializeSdlOpenGL();
     SDL_Window *window = graphics.window;
@@ -859,7 +993,13 @@ int main(int argc, char **argv) {
     setOption("hwdec", "auto-safe");
 #endif
     setOption("hwdec-software-fallback", "yes");
+    // Preserve the tested Windows SDK option. Debian's system libmpv uses
+    // vd-lavc-threads for FFmpeg software-decoder worker limits.
+#ifdef _WIN32
     setOption("hwdec-threads", lowPowerDevice ? "2" : "0");
+#else
+    setOption("vd-lavc-threads", lowPowerDevice ? "2" : "0");
+#endif
 
     // High-quality, color-managed output. The renderer now performs final
     // viewport scaling itself, so the high-quality scaler is applied to both

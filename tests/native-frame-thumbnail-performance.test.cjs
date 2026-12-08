@@ -52,6 +52,16 @@ test('native helper can decode a single poster frame without Chromium video deco
   assert.match(script, /generateEmbeddedMpvThumbnail\(filePath/);
 });
 
+test('Debian uses its supported libmpv software-decoder option without changing Windows', () => {
+  const native = read('native/mpv-frame-host/main.cpp');
+  const start = native.indexOf('Preserve the tested Windows SDK option');
+  const end = native.indexOf('#endif', start);
+  assert.ok(start >= 0 && end > start, 'platform-specific decoder option block should exist');
+  const platformOptions = native.slice(start, end);
+  assert.match(platformOptions, /#ifdef _WIN32[\s\S]*setOption\("hwdec-threads"/);
+  assert.match(platformOptions, /#else[\s\S]*setOption\("vd-lavc-threads"/);
+});
+
 
 test('native frame loop preserves up to 60 decoded FPS with a single latest-frame PBO slot and adaptive polling', () => {
   const source = read('native/mpv-frame-host/main.cpp');
