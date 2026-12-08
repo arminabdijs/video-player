@@ -2031,8 +2031,13 @@ function renderEmptyExplorer(message) {
 }
 
 function createVideoCard(item, group, index) {
-  const card = document.createElement('div');
+  const card = document.createElement('button');
+  card.type = 'button';
   card.className = 'video-poster-card';
+  card.setAttribute(
+    'aria-label',
+    `پخش ${item.name}${item.subFiles?.length ? '؛ دارای زیرنویس' : ''}`,
+  );
   card.dataset.order = String(index);
   card._videoFile = item.file;
   card._videoPath = item.externalPath || null;
