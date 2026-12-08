@@ -16,6 +16,12 @@ test('UX refinement stylesheet is loaded after the core design system', () => {
   assert.ok(refinement > core, 'UX refinement must load after core styles');
 });
 
+test('library sorting is discoverable and its helper loads before the player logic', () => {
+  assert.match(html, /id="librarySort"/);
+  assert.match(html, /\.\/scripts\/library-sort\.js/);
+  assert.match(css, /\.library-sort-control/);
+});
+
 test('keyboard focus is visible for interactive controls', () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /--aura-focus-ring/);
