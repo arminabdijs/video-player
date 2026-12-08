@@ -52,7 +52,7 @@ function main() {
 
   const result = spawnSync(executable, ['--diagnose-codecs'], {
     encoding: 'utf8',
-    timeout: 20000,
+    timeout: process.platform === 'win32' ? 60000 : 20000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
     env,
