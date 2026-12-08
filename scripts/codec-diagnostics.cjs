@@ -75,6 +75,9 @@ function main() {
   }
 
   console.log(`Embedded libmpv decoder inventory (${decoders.length} entries):`);
+  if (Array.isArray(report.missingOptional) && report.missingOptional.length) {
+    console.warn(`Optional decoder(s) unavailable in this runtime: ${report.missingOptional.join(', ')}`);
+  }
   if (Array.isArray(report.missingRequired) && report.missingRequired.length) {
     console.error(`Missing required decoders: ${report.missingRequired.join(', ')}`);
     process.exitCode = 2;
