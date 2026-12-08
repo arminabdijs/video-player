@@ -22,9 +22,12 @@ const SYSTEM_LINUX_LIBS = [
 const REQUIRED_CODECS = [
   'h264', 'hevc', 'av1', 'vp8', 'vp9', 'mpeg1video', 'mpeg2video', 'mpeg4',
   'vc1', 'wmv1', 'wmv2', 'wmv3', 'mjpeg', 'prores', 'dnxhd', 'ffv1', 'huffyuv', 'theora', 'dvvideo',
-  'aac', 'mp3', 'ac3', 'eac3', 'dca', 'truehd', 'mlp', 'flac', 'opus', 'vorbis', 'alac',
+  'aac', 'mp3', 'ac3', 'eac3', 'truehd', 'mlp', 'flac', 'opus', 'vorbis', 'alac',
   'ape', 'wavpack', 'wmav1', 'wmav2', 'pcm_s16le', 'pcm_s24le',
 ];
+
+// DTS/DCA is useful but optional; some platform runtime builds do not ship it.
+const OPTIONAL_CODECS = ['dca'];
 
 function verifyBundledCodecs(executable, platform) {
   const env = { ...process.env };
@@ -58,7 +61,11 @@ function verifyBundledCodecs(executable, platform) {
   catch { fail(`Bundled libmpv returned invalid codec metadata.\n${result.stderr || result.stdout || ''}`); }
   try { fs.rmSync(probeLog, { force: true }); } catch {}
   const missing = Array.isArray(report.missingRequired) ? report.missingRequired : REQUIRED_CODECS;
+  const missingOptional = Array.isArray(report.missingOptional) ? report.missingOptional : [];
   fs.writeFileSync(path.join(DIST_DIR, 'codec-inventory.json'), `${JSON.stringify(report, null, 2)}\n`);
+  if (missingOptional.length) {
+    console.warn(`[Aura Player] Optional decoder(s) not included in this runtime: ${missingOptional.join(', ')}.`);
+  }
   if (result.status !== 0 || missing.length) {
     fail([
       'The selected libmpv/FFmpeg build is missing required audio/video decoders.',
@@ -289,4 +296,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { SYSTEM_LINUX_LIBS, REQUIRED_CODECS, requireLinuxBuildDependencies, copyLinuxRuntimeDependencies, verifyBundledCodecs };
+module.exports = { SYSTEM_LINUX_LIBS, REQUIRED_CODECS, OPTIONAL_CODECS, requireLinuxBuildDependencies, copyLinuxRuntimeDependencies, verifyBundledCodecs };
