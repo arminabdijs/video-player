@@ -28,7 +28,7 @@ function parseVideoDecoders(output) { return parseDecoderNames(output, VIDEO_DEC
 function parseAudioDecoders(output) { return parseDecoderNames(output, AUDIO_DECODERS); }
 
 function resolveNativeEngine() {
-  const executable = process.platform === 'win32' ? 'aura-mpv-frame-host.exe' : 'aura-mpv-frame-host';
+  const executable = process.platform === 'win32' ? 'aura-mpv-codec-probe.exe' : 'aura-mpv-frame-host';
   const root = path.resolve(__dirname, '..');
   const candidates = [
     path.join(root, 'native', 'dist', executable),
@@ -47,8 +47,12 @@ function main() {
 
   const runtimeDirectory = path.dirname(executable);
   const env = { ...process.env };
-  if (process.platform === 'win32') env.PATH = `${runtimeDirectory}${path.delimiter}${env.PATH || ''}`;
-  else env.LD_LIBRARY_PATH = `${path.join(runtimeDirectory, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  if (process.platform === 'win32') {
+    env.PATH = `${runtimeDirectory}${path.delimiter}${env.PATH || ''}`;
+    env.AURA_MPV_RUNTIME_DIR = runtimeDirectory;
+  } else {
+    env.LD_LIBRARY_PATH = `${path.join(runtimeDirectory, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  }
 
   const result = spawnSync(executable, ['--diagnose-codecs'], {
     encoding: 'utf8',
