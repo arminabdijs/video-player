@@ -82,7 +82,7 @@ The AppImage is intended for compatible x86-64 Linux systems. On Debian 13, the 
 - Video thumbnails and media metadata workflows.
 - Keyboard-operable interface, responsive layout, and Persian RTL UI.
 
-Codec availability depends on the native libmpv/FFmpeg runtime bundled in the platform release. Consult the release notes and the third-party notices that accompany each build.
+Codec availability depends on the native libmpv/FFmpeg runtime bundled in each platform release. DCA/DTS decoding is optional and may not be present in every platform runtime; the bundled codec inventory records optional decoders that are unavailable. Consult the release notes and third-party notices that accompany each build.
 
 ## Keyboard shortcuts
 
