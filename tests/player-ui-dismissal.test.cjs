@@ -50,6 +50,7 @@ test('playlist button toggles the drawer and close restores focus', () => {
   assert.match(script, /function closePlaylistDrawer\(\{ restoreFocus = false \} = \{\}\)/);
   assert.match(script, /if \(livePlaylistDrawer\.classList\.contains\('open'\)\) closePlaylistDrawer\(\);\s*else openPlaylistDrawer\(\);/);
   assert.match(script, /closePlaylistDrawer\(\{ restoreFocus: true \}\)/);
+  assert.match(script, /closePlaylistDrawer\(\{ restoreFocus: true \}\);\\s*clearControlsTimer\(\)/);
   assert.match(html, /aria-controls="livePlaylistDrawer" aria-expanded="false"/);
 });
 
