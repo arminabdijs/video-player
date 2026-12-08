@@ -34,11 +34,14 @@ function verifyBundledCodecs(executable, platform) {
     cwd: ROOT,
     env,
     encoding: 'utf8',
-    timeout: 30000,
+    timeout: platform === 'win32' ? 60000 : 30000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
   });
-  if (result.error) fail(`Could not inspect bundled libmpv codecs: ${result.error.message}`);
+  if (result.error) {
+    const captured = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
+    fail(`Could not inspect bundled libmpv codecs: ${result.error.message}${captured ? `\n${captured}` : ''}`);
+  }
   let report;
   try { report = JSON.parse(result.stdout || '{}'); }
   catch { fail(`Bundled libmpv returned invalid codec metadata.\n${result.stderr || result.stdout || ''}`); }
