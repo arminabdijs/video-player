@@ -30,6 +30,9 @@ function verifyBundledCodecs(executable, platform) {
   const env = { ...process.env };
   if (platform === 'win32') env.PATH = `${DIST_DIR}${path.delimiter}${env.PATH || ''}`;
   else env.LD_LIBRARY_PATH = `${path.join(DIST_DIR, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  const probeLog = path.join(DIST_DIR, 'codec-probe.log');
+  try { fs.rmSync(probeLog, { force: true }); } catch {}
+  env.AURA_CODEC_PROBE_LOG = probeLog;
   const result = spawnSync(executable, ['--verify-required-codecs'], {
     cwd: ROOT,
     env,
@@ -40,12 +43,15 @@ function verifyBundledCodecs(executable, platform) {
     windowsHide: true,
   });
   if (result.error) {
-    const captured = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
+    let fileTrace = '';
+    try { fileTrace = fs.readFileSync(probeLog, 'utf8'); } catch {}
+    const captured = [fileTrace, result.stdout, result.stderr].filter(Boolean).join('\n').trim();
     fail(`Could not inspect bundled libmpv codecs: ${result.error.message}${captured ? `\n${captured}` : ''}`);
   }
   let report;
   try { report = JSON.parse(result.stdout || '{}'); }
   catch { fail(`Bundled libmpv returned invalid codec metadata.\n${result.stderr || result.stdout || ''}`); }
+  try { fs.rmSync(probeLog, { force: true }); } catch {}
   const missing = Array.isArray(report.missingRequired) ? report.missingRequired : REQUIRED_CODECS;
   fs.writeFileSync(path.join(DIST_DIR, 'codec-inventory.json'), `${JSON.stringify(report, null, 2)}\n`);
   if (result.status !== 0 || missing.length) {
