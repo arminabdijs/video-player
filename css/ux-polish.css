@@ -403,3 +403,45 @@ button,
     border: 1px solid CanvasText;
   }
 }
+
+
+.library-sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-inline: 12px;
+  color: var(--m3-on-surface-variant);
+  background: var(--m3-surface-container);
+  border: 1px solid var(--aura-border-soft);
+  border-radius: 12px;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.library-sort-control select {
+  max-width: min(230px, 42vw);
+  min-height: 34px;
+  padding: 5px 28px 5px 10px;
+  color: var(--m3-on-surface);
+  background: var(--m3-surface-container-high);
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.library-sort-control select:focus-visible {
+  outline: 2px solid var(--aura-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .library-sort-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .library-sort-control select {
+    max-width: 65%;
+  }
+}
