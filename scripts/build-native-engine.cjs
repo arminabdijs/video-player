@@ -61,7 +61,7 @@ function verifyBundledCodecs(executable, platform) {
   catch { fail(`Bundled libmpv returned invalid codec metadata.\n${result.stderr || result.stdout || ''}`); }
   try { fs.rmSync(probeLog, { force: true }); } catch {}
   const missing = Array.isArray(report.missingRequired) ? report.missingRequired : REQUIRED_CODECS;
-  const missingOptional = Array.isArray(report.missingOptional) ? report.missingOptional : [];
+  const missingOptional = Array.isArray(report.missingOptional) ? report.missingOptional : OPTIONAL_CODECS;
   fs.writeFileSync(path.join(DIST_DIR, 'codec-inventory.json'), `${JSON.stringify(report, null, 2)}\n`);
   if (missingOptional.length) {
     console.warn(`[Aura Player] Optional decoder(s) not included in this runtime: ${missingOptional.join(', ')}.`);
