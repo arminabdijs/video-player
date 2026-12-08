@@ -705,6 +705,9 @@ int diagnoseCodecs(bool verifyRequired) {
   std::vector<std::string> discovered;
   mpv_handle *mpv = mpv_create();
   if (!mpv) throw std::runtime_error("mpv_create failed.");
+  // This is a build-time, headless inventory check. Never wait for a real host audio device on CI.
+  mpv_set_option_string(mpv, "config", "no");
+  mpv_set_option_string(mpv, "ao", "null");
   mpv_set_option_string(mpv, "vo", "null");
   mpv_set_option_string(mpv, "audio-display", "no");
   mpv_set_option_string(mpv, "terminal", "no");
