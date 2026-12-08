@@ -32,6 +32,7 @@ function verifyBundledCodecs(executable, platform) {
   else env.LD_LIBRARY_PATH = `${path.join(DIST_DIR, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
   const probeLog = path.join(DIST_DIR, 'codec-probe.log');
   try { fs.rmSync(probeLog, { force: true }); } catch {}
+  fs.writeFileSync(probeLog, `[node] launching codec probe: ${executable}\n`);
   env.AURA_CODEC_PROBE_LOG = probeLog;
   const result = spawnSync(executable, ['--verify-required-codecs'], {
     cwd: ROOT,
