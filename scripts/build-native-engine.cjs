@@ -28,8 +28,12 @@ const REQUIRED_CODECS = [
 
 function verifyBundledCodecs(executable, platform) {
   const env = { ...process.env };
-  if (platform === 'win32') env.PATH = `${DIST_DIR}${path.delimiter}${env.PATH || ''}`;
-  else env.LD_LIBRARY_PATH = `${path.join(DIST_DIR, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  if (platform === 'win32') {
+    env.PATH = `${DIST_DIR}${path.delimiter}${env.PATH || ''}`;
+    env.AURA_MPV_RUNTIME_DIR = DIST_DIR;
+  } else {
+    env.LD_LIBRARY_PATH = `${path.join(DIST_DIR, 'lib')}${path.delimiter}${env.LD_LIBRARY_PATH || ''}`;
+  }
   const probeLog = path.join(DIST_DIR, 'codec-probe.log');
   try { fs.rmSync(probeLog, { force: true }); } catch {}
   fs.writeFileSync(probeLog, `[node] launching codec probe: ${executable}\n`);
@@ -256,7 +260,17 @@ function buildWindows() {
     return { file: name, size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
   });
   fs.writeFileSync(path.join(DIST_DIR, 'runtime-manifest.json'), `${JSON.stringify({ platform: 'win32', arch: 'x64', files: manifest }, null, 2)}\n`);
-  verifyBundledCodecs(path.join(DIST_DIR, 'aura-mpv-frame-host.exe'), 'win32');
+
+  const codecProbeCandidates = [
+    path.join(BUILD_DIR, 'dist', 'Release', 'aura-mpv-codec-probe.exe'),
+    path.join(BUILD_DIR, 'dist', 'aura-mpv-codec-probe.exe'),
+  ];
+  const codecProbeExecutable = codecProbeCandidates.find((candidate) => fs.existsSync(candidate));
+  if (!codecProbeExecutable) {
+    fail('CMake did not produce aura-mpv-codec-probe.exe; refusing to skip Windows codec validation.');
+  }
+  if (useMingw) verifyWindowsExecutableDependencies(codecProbeExecutable, DIST_DIR);
+  verifyBundledCodecs(codecProbeExecutable, 'win32');
 }
 
 function main() {
