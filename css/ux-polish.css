@@ -449,3 +449,305 @@ button,
     max-width: 65%;
   }
 }
+
+
+/* =========================================================
+   PLAYLIST DRAWER — search, sizing and long-name ergonomics
+========================================================= */
+
+.player-drawer-overlay {
+  --aura-drawer-width: 400px;
+  width: min(var(--aura-drawer-width), 48vw, 520px);
+  min-width: min(280px, 90vw);
+  max-width: min(92vw, 520px);
+  box-shadow: -18px 0 42px rgba(0, 0, 0, .28);
+  isolation: isolate;
+  overscroll-behavior: contain;
+  pointer-events: none;
+}
+
+.player-drawer-overlay.open {
+  pointer-events: auto;
+}
+
+.drawer-resize-handle {
+  position: absolute;
+  z-index: 3;
+  inset-block: 0;
+  left: 0;
+  width: 10px;
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  background: transparent;
+  transition: background-color 140ms ease;
+}
+
+.drawer-resize-handle::after {
+  content: "";
+  width: 3px;
+  height: 46px;
+  border-radius: 999px;
+  background: rgba(208, 188, 255, .26);
+  transition: height 140ms ease, background-color 140ms ease;
+}
+
+.drawer-resize-handle:hover,
+.drawer-resize-handle:focus-visible,
+.player-drawer-overlay.resizing .drawer-resize-handle {
+  background: rgba(208, 188, 255, .08);
+  outline: none;
+}
+
+.drawer-resize-handle:hover::after,
+.drawer-resize-handle:focus-visible::after,
+.player-drawer-overlay.resizing .drawer-resize-handle::after {
+  height: 68px;
+  background: var(--aura-focus);
+}
+
+.drawer-header {
+  padding-inline-start: 22px;
+  min-height: 66px;
+}
+
+.drawer-header-text h3 {
+  line-height: 1.45;
+}
+
+.drawer-header-text span {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.drawer-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 10px 12px 9px;
+  border-bottom: 1px solid var(--aura-border-soft);
+}
+
+.drawer-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 42px;
+  padding-inline: 12px 8px;
+  color: var(--m3-on-surface-variant);
+  background: var(--m3-surface);
+  border: 1px solid var(--aura-border-soft);
+  border-radius: 12px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.drawer-search:focus-within {
+  border-color: var(--aura-focus);
+  box-shadow: var(--aura-focus-ring);
+  background: var(--m3-surface-container-high);
+}
+
+.drawer-search > svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  opacity: .8;
+}
+
+.drawer-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: 38px;
+  padding: 0;
+  color: var(--m3-on-surface);
+  background: transparent;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  font: inherit;
+  font-size: .82rem;
+}
+
+.drawer-search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.drawer-search input::placeholder {
+  color: var(--m3-on-surface-variant);
+  opacity: .78;
+}
+
+.drawer-search-clear {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--m3-on-surface);
+  background: var(--m3-surface-container-highest);
+  border-radius: 999px;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drawer-search-clear[hidden] {
+  display: none;
+}
+
+.drawer-search-clear:hover {
+  background: rgba(208, 188, 255, .18);
+}
+
+.drawer-result-count {
+  min-height: 16px;
+  padding-inline: 3px;
+  color: var(--m3-on-surface-variant);
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-search-empty {
+  margin: 14px 12px;
+  padding: 18px 12px;
+  color: var(--m3-on-surface-variant);
+  text-align: center;
+  line-height: 1.8;
+  border: 1px dashed var(--aura-border-soft);
+  border-radius: 12px;
+}
+
+.drawer-videos-list {
+  gap: 5px;
+  padding: 10px 12px 14px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.drawer-v-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 9px 10px;
+  direction: rtl;
+  text-align: start;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--m3-surface);
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.drawer-v-item:hover {
+  border-color: rgba(208, 188, 255, .22);
+  background: var(--m3-surface-container-highest);
+}
+
+.drawer-v-item:focus-visible {
+  outline: 2px solid var(--aura-focus);
+  outline-offset: 2px;
+  border-color: var(--aura-focus);
+}
+
+.drawer-v-item.active {
+  border-color: rgba(208, 188, 255, .34);
+  background: var(--m3-primary-container);
+}
+
+.drawer-v-item .drawer-v-icon {
+  width: 20px;
+  height: 20px;
+  opacity: .88;
+}
+
+.drawer-v-name {
+  display: -webkit-box;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
+  text-overflow: ellipsis;
+  line-height: 1.55;
+  font-size: .79rem;
+  font-weight: 550;
+  direction: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.drawer-v-item .drawer-v-state {
+  max-width: 82px;
+  padding: 4px 7px;
+  color: var(--m3-on-primary-container);
+  background: rgba(208, 188, 255, .17);
+  border-radius: 999px;
+  font-size: .62rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.drawer-v-item .drawer-v-state[hidden] {
+  display: none;
+}
+
+.drawer-load-more-btn {
+  min-height: 42px;
+  margin: 6px 2px 2px;
+  border-radius: 10px;
+}
+
+@media (max-width: 760px) {
+  .player-drawer-overlay {
+    width: min(92vw, 440px);
+    min-width: min(280px, 92vw);
+    max-width: 92vw;
+  }
+
+  .drawer-resize-handle {
+    width: 13px;
+  }
+}
+
+@media (max-width: 420px) {
+  .player-drawer-overlay {
+    width: calc(100vw - 18px);
+    min-width: calc(100vw - 18px);
+    max-width: calc(100vw - 18px);
+  }
+
+  .drawer-resize-handle {
+    display: none;
+  }
+
+  .drawer-v-item {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+
+  .drawer-v-item .drawer-v-state {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-resize-handle,
+  .drawer-resize-handle::after,
+  .drawer-search,
+  .drawer-v-item {
+    transition: none !important;
+  }
+}
