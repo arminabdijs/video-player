@@ -105,6 +105,16 @@
               <button class="m3-chip" id="filterNoSub" type="button">ویدیوها بدون زیرنویس</button>
             </div>
 
+            <label class="library-sort-control" for="librarySort">
+              <span>مرتب‌سازی</span>
+              <select id="librarySort" aria-label="مرتب‌سازی ویدیوهای کتابخانه">
+                <option value="name-asc">نام فایل · صعودی</option>
+                <option value="name-desc">نام فایل · نزولی</option>
+                <option value="size-desc">حجم · بیشترین</option>
+                <option value="date-desc">تاریخ · جدیدترین</option>
+                <option value="subtitles-first">دارای زیرنویس · ابتدا</option>
+              </select>
+            </label>
             <span class="video-counter" id="videoCounter">۰ ویدیو یافت شد</span>
           </div>
 
@@ -485,6 +495,7 @@
 
     <script src="./scripts/matroska-subtitles.js"></script>
     <script src="./scripts/media-support.js"></script>
+    <script src="./scripts/library-sort.js"></script>
     <script src="./scripts/script.js?v=2.5.30"></script>
   </body>
 </html>
