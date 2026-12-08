@@ -93,6 +93,10 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(nativeBuilder, /AURA_MPV_RUNTIME_DIR/);
   assert.match(nativeCmake, /add_executable\(aura-mpv-codec-probe codec-probe\.cpp\)/);
   assert.match(nativeBuilder, /verifyBundledCodecs\(codecProbeExecutable, 'win32'\)/);
+  assert.match(nativeBuilder, /const OPTIONAL_CODECS = \['dca'\]/);
+  assert.doesNotMatch(nativeBuilder, /'eac3', 'dca',/);
+  assert.match(codecProbeSource, /const std::vector<std::string> optional = \{ "dca" \}/);
+  assert.match(nativeSource, /const std::vector<std::string> optional = \{ "dca" \}/);
   assert.match(codecProbeSource, /SetDllDirectoryA\(runtimeDirectory\)/);
   assert.match(codecProbeSource, /LoadLibraryA\(libraryPath\.c_str\(\)\)/);
   assert.match(codecProbeSource, /GetProcAddress/);
