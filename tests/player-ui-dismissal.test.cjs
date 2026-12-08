@@ -31,9 +31,9 @@ test('Escape uses the centralized one-layer decision and never closes every pane
 
 test('Escape closes one topmost surface at a time and protects editable fields', () => {
   assert.match(script, /function getPlayerSurfaceLayers\(\)/);
-  assert.match(script, /priority: 100[\s\S]{0,100}quick-menu/);
-  assert.match(script, /priority: 90[\s\S]{0,100}keyboard-help/);
-  assert.match(script, /priority: 60[\s\S]{0,100}playlist-drawer/);
+  assert.match(script, /id: 'quick-menu',[\s\S]{0,80}priority: 100/);
+  assert.match(script, /id: 'keyboard-help',[\s\S]{0,80}priority: 90/);
+  assert.match(script, /id: 'playlist-drawer',[\s\S]{0,80}priority: 60/);
   assert.match(script, /function isEditablePlayerTarget\(target\)/);
   assert.match(script, /if \(event\.isComposing \|\| isEditablePlayerTarget\(target\)\) return/);
 });
