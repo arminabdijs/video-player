@@ -2512,7 +2512,7 @@ function playIndex(index, folderVideosList = null) {
   closeSubtitleMenu();
   closeSpeedMenu();
 
-  closePlaylistDrawer();
+  closePlaylistDrawer({ restoreFocus: true });
 
   clearControlsTimer();
 
