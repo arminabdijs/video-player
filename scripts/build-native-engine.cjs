@@ -34,6 +34,7 @@ function verifyBundledCodecs(executable, platform) {
     cwd: ROOT,
     env,
     encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'], // Preserve machine-readable JSON while streaming native diagnostics to Actions logs.
     timeout: platform === 'win32' ? 60000 : 30000,
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
