@@ -38,7 +38,9 @@ The installer contains the prepared native playback runtime. End users do not ne
 Download the amd64 `.deb` package and install it with APT:
 
 ```bash
-sudo apt install ./*.deb
+DEB="$(find . -maxdepth 1 -type f -name '*.deb' -print -quit)"
+test -n "$DEB" || { echo "No Debian package found in this directory."; exit 1; }
+sudo apt install "$DEB"
 ```
 
 APT resolves the declared system dependencies. The release package is built and validated on Debian 13 x86-64. Compatibility with older Debian releases or unrelated distributions is not guaranteed by the DEB package.
@@ -54,8 +56,10 @@ sudo apt remove aura-material-video-player-pro
 Download the x86-64 AppImage, then run:
 
 ```bash
-chmod +x ./*.AppImage
-./*.AppImage
+APPIMAGE="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+test -n "$APPIMAGE" || { echo "No AppImage found in this directory."; exit 1; }
+chmod +x "$APPIMAGE"
+"$APPIMAGE"
 ```
 
 The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`). If your desktop environment cannot mount the image, try:
