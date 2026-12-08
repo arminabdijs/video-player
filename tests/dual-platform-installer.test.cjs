@@ -12,6 +12,8 @@ const workflow = fs.readFileSync(path.join(root, '.github/workflows/desktop-rele
 const windowsPrepare = fs.readFileSync(path.join(root, 'scripts/Prepare-Windows-Native.ps1'), 'utf8');
 const windowsBuilder = fs.readFileSync(path.join(root, 'scripts/Build-Windows-Setup.ps1'), 'utf8');
 const nativeBuilder = fs.readFileSync(path.join(root, 'scripts/build-native-engine.cjs'), 'utf8');
+const codecDiagnostics = fs.readFileSync(path.join(root, 'scripts/codec-diagnostics.cjs'), 'utf8');
+const nativeSource = fs.readFileSync(path.join(root, 'native/mpv-frame-host/main.cpp'), 'utf8');
 // The source archive may be extracted into a pre-created directory, leaving
 // the documentation one level above the app root. Search a small, bounded
 // number of ancestors instead of failing the installer build for this layout.
@@ -81,6 +83,9 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(windowsPrepare, /sdl2-compat/);
   assert.match(windowsPrepare, /-notmatch/);
   assert.match(nativeBuilder, /verifyWindowsExecutableDependencies/);
+  assert.match(nativeBuilder, /timeout: platform === 'win32' \? 60000 : 30000/);
+  assert.match(codecDiagnostics, /timeout: process\.platform === 'win32' \? 60000 : 20000/);
+  assert.match(nativeSource, /mpv_set_option_string\(mpv, "ao", "null"\)/);
   assert.match(nativeBuilder, /unresolved runtime DLL imports/);
   assert.match(windowsBuilder, /Invoke-Npm @\('ci'/);
   assert.match(windowsBuilder, /AURA_WINDOWS_TOOLCHAIN/);
