@@ -22,6 +22,16 @@ test('library sorting is discoverable and its helper loads before the player log
   assert.match(css, /\.library-sort-control/);
 });
 
+test('video poster cards use native keyboard-operable button semantics', () => {
+  const script = fs.readFileSync(path.join(root, 'scripts', 'script.js'), 'utf8');
+  const start = script.indexOf('function createVideoCard(');
+  const end = script.indexOf('function createFolderElement(', start);
+  const factory = script.slice(start, end);
+  assert.match(factory, /document\.createElement\('button'\)/);
+  assert.match(factory, /card\.type = 'button'/);
+  assert.match(factory, /aria-label/);
+});
+
 test('keyboard focus is visible for interactive controls', () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /--aura-focus-ring/);
