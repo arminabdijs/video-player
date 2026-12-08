@@ -105,7 +105,6 @@ AURA_MPV_API_LIST(AURA_DECLARE_MPV_API)
 namespace {
 #ifdef _WIN32
 HMODULE g_mpvLibrary = nullptr;
-void codecProbeCheckpoint(const std::string &message);
 #endif
 
 #ifdef _WIN32
