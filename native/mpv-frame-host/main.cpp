@@ -44,6 +44,7 @@
 #include <cstring>
 #include <deque>
 #include <iostream>
+#include <fstream>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
@@ -695,6 +696,18 @@ std::string nodeText(const mpv_node *node) {
   return {};
 }
 
+void codecProbeCheckpoint(const std::string &message) {
+  std::cerr << message << std::endl;
+  const char *logPath = std::getenv("AURA_CODEC_PROBE_LOG");
+  if (logPath && *logPath) {
+    std::ofstream log(logPath, std::ios::out | std::ios::app);
+    if (log) {
+      log << message << '\n';
+      log.flush();
+    }
+  }
+}
+
 int diagnoseCodecs(bool verifyRequired) {
   const std::vector<std::string> required = {
     "h264", "hevc", "av1", "vp8", "vp9", "mpeg1video", "mpeg2video", "mpeg4",
@@ -703,13 +716,15 @@ int diagnoseCodecs(bool verifyRequired) {
     "ape", "wavpack", "wmav1", "wmav2", "pcm_s16le", "pcm_s24le"
   };
   std::vector<std::string> discovered;
-  std::cerr << "[codec-probe] creating libmpv handle" << std::endl;
+  codecProbeCheckpoint("[codec-probe] creating libmpv handle");
   mpv_handle *mpv = mpv_create();
   if (!mpv) throw std::runtime_error("mpv_create failed.");
   // This is a build-time, headless inventory check. Never wait for a real host audio device on CI.
   const auto setProbeOption = [mpv](const char *name, const char *value) {
+    codecProbeCheckpoint(std::string("[codec-probe] setting option: ") + name);
     const int status = mpv_set_option_string(mpv, name, value);
     if (status < 0) throw std::runtime_error(std::string("Could not set codec probe option ") + name + ": " + mpv_error_string(status));
+    codecProbeCheckpoint(std::string("[codec-probe] accepted option: ") + name);
   };
   setProbeOption("config", "no");
   setProbeOption("ao", "null");
@@ -720,16 +735,16 @@ int diagnoseCodecs(bool verifyRequired) {
   setProbeOption("osc", "no");
   setProbeOption("load-scripts", "no");
   setProbeOption("force-window", "no");
-  std::cerr << "[codec-probe] options accepted; calling mpv_initialize" << std::endl;
+  codecProbeCheckpoint("[codec-probe] options accepted; calling mpv_initialize");
   const int initialized = mpv_initialize(mpv);
-  std::cerr << "[codec-probe] mpv_initialize returned " << initialized << std::endl;
+  codecProbeCheckpoint(std::string("[codec-probe] mpv_initialize returned ") + std::to_string(initialized));
   if (initialized < 0) {
     const std::string message = mpv_error_string(initialized);
     mpv_terminate_destroy(mpv);
     throw std::runtime_error("mpv_initialize failed: " + message);
   }
 
-  std::cerr << "[codec-probe] querying decoder-list" << std::endl;
+  codecProbeCheckpoint("[codec-probe] querying decoder-list");
   mpv_node result{};
   const int propertyResult = mpv_get_property(mpv, "decoder-list", MPV_FORMAT_NODE, &result);
   if (propertyResult < 0 || result.format != MPV_FORMAT_NODE_ARRAY || !result.u.list) {
@@ -738,7 +753,7 @@ int diagnoseCodecs(bool verifyRequired) {
     throw std::runtime_error("libmpv did not expose decoder-list; codec availability cannot be diagnosed.");
   }
 
-  std::cerr << "[codec-probe] decoder-list contains " << result.u.list->num << " entries" << std::endl;
+  codecProbeCheckpoint(std::string("[codec-probe] decoder-list contains ") + std::to_string(result.u.list->num) + " entries");
   std::cout << "{\"decoders\":[";
   bool first = true;
   const mpv_node_list *list = result.u.list;
@@ -789,6 +804,7 @@ int diagnoseCodecs(bool verifyRequired) {
 }
 
 int main(int argc, char **argv) {
+  codecProbeCheckpoint("[codec-probe] entered main");
 #ifdef _WIN32
   _setmode(_fileno(stdout), _O_BINARY);
   _setmode(_fileno(stdin), _O_BINARY);
@@ -797,7 +813,10 @@ int main(int argc, char **argv) {
 
   try {
     Options options = parseArguments(argc, argv);
-    if (options.diagnoseCodecs || options.verifyRequiredCodecs) return diagnoseCodecs(options.verifyRequiredCodecs);
+    if (options.diagnoseCodecs || options.verifyRequiredCodecs) {
+      codecProbeCheckpoint("[codec-probe] arguments parsed; starting codec inventory");
+      return diagnoseCodecs(options.verifyRequiredCodecs);
+    }
     emitEvent("phase", "initializing SDL/OpenGL display backend");
     const SdlOpenGLRuntime graphics = initializeSdlOpenGL();
     SDL_Window *window = graphics.window;
