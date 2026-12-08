@@ -87,6 +87,7 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(nativeBuilder, /stdio: \['ignore', 'pipe', 'inherit'\]/);
   assert.match(nativeBuilder, /AURA_CODEC_PROBE_LOG/);
   assert.match(nativeBuilder, /readFileSync\(probeLog, 'utf8'\)/);
+  assert.match(nativeBuilder, /writeFileSync\(probeLog, `\[node\] launching codec probe/);
   assert.match(codecDiagnostics, /timeout: process\.platform === 'win32' \? 60000 : 20000/);
   assert.match(codecDiagnostics, /stdio: \['ignore', 'pipe', 'inherit'\]/);
   assert.match(nativeSource, /setProbeOption\("ao", "null"\)/);
