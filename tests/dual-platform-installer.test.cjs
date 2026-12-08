@@ -109,6 +109,7 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(nativeSource, /setProbeOption\("ao", "null"\)/);
   assert.match(nativeSource, /options accepted; calling mpv_initialize/);
   assert.match(nativeSource, /codecProbeCheckpoint/);
+  assert.equal((nativeSource.match(/void codecProbeCheckpoint\\(/g) || []).length, 1);
   assert.match(nativeSource, /AURA_CODEC_PROBE_LOG/);
   assert.match(nativeSource, /querying decoder-list/);
   assert.match(nativeSource, /load-scripts/);
