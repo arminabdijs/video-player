@@ -879,19 +879,19 @@ int diagnoseCodecs(bool verifyRequired) {
   std::cout << "],\"optionalCodecs\":[";
   for (std::size_t index = 0; index < optional.size(); ++index) {
     if (index) std::cout << ',';
-    std::cout << "\\"" << jsonEscape(optional[index]) << "\\"";
+    std::cout << "\"" << jsonEscape(optional[index]) << "\"";
   }
   std::cout << "],\"missingOptional\":[";
   for (std::size_t index = 0; index < missingOptional.size(); ++index) {
     if (index) std::cout << ',';
-    std::cout << "\\"" << jsonEscape(missingOptional[index]) << "\\"";
+    std::cout << "\"" << jsonEscape(missingOptional[index]) << "\"";
   }
   std::cout << "],\"missingRequired\":[";
   for (std::size_t index = 0; index < missing.size(); ++index) {
     if (index) std::cout << ',';
-    std::cout << "\\"" << jsonEscape(missing[index]) << "\\"";
+    std::cout << "\"" << jsonEscape(missing[index]) << "\"";
   }
-  std::cout << "]}\\n";
+  std::cout << "]}\n";
   std::cout.flush();
   mpv_free_node_contents(&result);
   mpv_terminate_destroy(mpv);
