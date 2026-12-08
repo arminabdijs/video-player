@@ -15,6 +15,7 @@ const nativeBuilder = fs.readFileSync(path.join(root, 'scripts/build-native-engi
 const codecDiagnostics = fs.readFileSync(path.join(root, 'scripts/codec-diagnostics.cjs'), 'utf8');
 const nativeSource = fs.readFileSync(path.join(root, 'native/mpv-frame-host/main.cpp'), 'utf8');
 const nativeCmake = fs.readFileSync(path.join(root, 'native/mpv-frame-host/CMakeLists.txt'), 'utf8');
+const codecProbeSource = fs.readFileSync(path.join(root, 'native/mpv-frame-host/codec-probe.cpp'), 'utf8');
 // The source archive may be extracted into a pre-created directory, leaving
 // the documentation one level above the app root. Search a small, bounded
 // number of ancestors instead of failing the installer build for this layout.
@@ -90,6 +91,13 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(nativeBuilder, /readFileSync\(probeLog, 'utf8'\)/);
   assert.match(nativeBuilder, /aura-mpv-codec-probe\.exe/);
   assert.match(nativeBuilder, /AURA_MPV_RUNTIME_DIR/);
+  assert.match(nativeCmake, /add_executable\(aura-mpv-codec-probe codec-probe\.cpp\)/);
+  assert.match(nativeBuilder, /verifyBundledCodecs\(codecProbeExecutable, 'win32'\)/);
+  assert.match(codecProbeSource, /SetDllDirectoryA\(runtimeDirectory\)/);
+  assert.match(codecProbeSource, /LoadLibraryA\(libraryPath\.c_str\(\)\)/);
+  assert.match(codecProbeSource, /GetProcAddress/);
+  assert.match(codecProbeSource, /AURA_MPV_RUNTIME_DIR/);
+  assert.doesNotMatch(codecProbeSource, /#include <mpv\/render/);
   assert.match(nativeCmake, /target_include_directories\(aura-mpv-frame-host PRIVATE/);
   assert.doesNotMatch(nativeCmake, /target_link_libraries\(aura-mpv-frame-host PRIVATE MPV::MPV/);
   assert.match(nativeSource, /LoadLibraryW\(libraryPath\.c_str\(\)\)/);
