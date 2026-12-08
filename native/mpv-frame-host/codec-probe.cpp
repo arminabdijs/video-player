@@ -230,7 +230,7 @@ int runProbe() {
     if (index) std::cout << ',';
     std::cout << '"' << jsonEscape(missing[index]) << '"';
   }
-  std::cout << "]}\\n";
+  std::cout << "]}\n";
 
   freeNodeContents(&result);
   terminateDestroy(mpv);
