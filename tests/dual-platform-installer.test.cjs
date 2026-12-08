@@ -111,6 +111,9 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(codecDiagnostics, /timeout: process\.platform === 'win32' \? 60000 : 20000/);
   assert.match(codecDiagnostics, /stdio: \['ignore', 'pipe', 'inherit'\]/);
   assert.ok(codecDiagnostics.includes('aura-mpv-codec-probe.exe'));
+  assert.match(codecDiagnostics, /native', 'build', 'dist', 'aura-mpv-codec-probe\.exe/);
+  assert.match(codecDiagnostics, /runtimeDirectory: path\.join\(root, 'native', 'dist'\)/);
+  assert.match(codecDiagnostics, /const \{ executable, runtimeDirectory \} = nativeEngine/);
   assert.match(codecDiagnostics, /AURA_MPV_RUNTIME_DIR = runtimeDirectory/);
   assert.match(nativeSource, /setProbeOption\("ao", "null"\)/);
   assert.match(nativeSource, /options accepted; calling mpv_initialize/);
