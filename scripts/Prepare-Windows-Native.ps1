@@ -87,10 +87,93 @@ if (-not (Get-Command msys2 -ErrorAction SilentlyContinue)) {
 }
 # pacman is part of MSYS2, not the native Windows PowerShell PATH.
 # Use the setup-msys2 helper to execute it inside the configured UCRT64 environment.
+# Current MSYS2 may satisfy the SDL2 virtual package through sdl2-compat; pacman reports the provider's real package name.
 $sdlPackageOutput = & msys2 -c 'pacman -Q mingw-w64-ucrt-x86_64-SDL2' 2>$null
 $sdlPackageExitCode = $LASTEXITCODE
 $sdlPackage = ($sdlPackageOutput | Out-String).Trim()
-if ($sdlPackageExitCode -ne 0 -or -not $sdlPackage.StartsWith('mingw-w64-ucrt-x86_64-SDL2 ')) {
+if ($sdlPackageExitCode -ne 0 -or $sdlPackage -notmatch '^mingw-w64-ucrt-x86_64-(?:SDL2|sdl2-compat)\s+\S+
+    Stop-Build "The SDL2 package is not installed in the active UCRT64 environment: '$sdlPackage'."
+}
+Write-Host "[Aura Player] Using the SDL2 package provided by the configured UCRT64 repository: $sdlPackage" -ForegroundColor Green
+if (-not (Test-Path $sdlConfig) -or -not (Test-Path $sdlDll)) {
+    Stop-Build "SDL2 development/runtime package not found under the active UCRT64 prefix: $ucrtPrefix"
+}
+
+if (Test-Path $runtimeDir) { Remove-Item $runtimeDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $runtimeDir | Out-Null
+Copy-Item -LiteralPath $mpvDll.FullName -Destination (Join-Path $runtimeDir 'libmpv-2.dll') -Force
+Copy-Item -LiteralPath $sdlDll -Destination (Join-Path $runtimeDir 'SDL2.dll') -Force
+
+# Build a runtime-only DLL closure. Build tools and headers never enter the application payload.
+$searchRoots = @($mpvExtract, $ucrtBin)
+$dllIndex = @{}
+foreach ($searchRoot in $searchRoots) {
+    if (Test-Path $searchRoot) {
+        foreach ($candidate in Get-ChildItem -Path $searchRoot -Filter '*.dll' -File -Recurse -ErrorAction SilentlyContinue) {
+            $key = $candidate.Name.ToLowerInvariant()
+            if (-not $dllIndex.ContainsKey($key)) { $dllIndex[$key] = $candidate.FullName }
+        }
+    }
+}
+$queue = [System.Collections.Generic.Queue[string]]::new()
+$processed = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+$queue.Enqueue((Join-Path $runtimeDir 'libmpv-2.dll'))
+$queue.Enqueue((Join-Path $runtimeDir 'SDL2.dll'))
+while ($queue.Count -gt 0) {
+    $currentDll = $queue.Dequeue()
+    $currentName = [System.IO.Path]::GetFileName($currentDll)
+    if (-not $processed.Add($currentName)) { continue }
+    $imports = & objdump -p $currentDll 2>$null
+    if ($LASTEXITCODE -ne 0) { Stop-Build "Could not inspect native DLL dependencies: $currentName" }
+    foreach ($match in ($imports | Select-String -Pattern '^\s*DLL Name:\s*(\S+)')) {
+        $dependency = $match.Matches[0].Groups[1].Value.Trim()
+        $systemDllPath = Join-Path (Join-Path $env:SystemRoot 'System32') $dependency
+        if ($dependency -match '^(api-ms-win-|ext-ms-win-)' -or (Test-Path -LiteralPath $systemDllPath)) { continue }
+        $destination = Join-Path $runtimeDir $dependency
+        if (-not (Test-Path $destination)) {
+            $key = $dependency.ToLowerInvariant()
+            if (-not $dllIndex.ContainsKey($key)) {
+                Stop-Build "Unresolved non-system DLL dependency '$dependency' required by '$currentName'. The installer must not be published with a missing runtime."
+            }
+            Copy-Item -LiteralPath $dllIndex[$key] -Destination $destination -Force
+        }
+        $queue.Enqueue($destination)
+    }
+}
+
+# Carry the upstream license texts into the installed application's resource tree.
+$licenseRoot = Join-Path $runtimeDir 'licenses'
+New-Item -ItemType Directory -Force -Path $licenseRoot | Out-Null
+$mpvLicenseFiles = Get-ChildItem -Path $mpvExtract -File -Recurse |
+    Where-Object { $_.Name -match '^(LICENSE|COPYING)(\.|$)|^(COPYING\.LGPL|LICENSE\.LGPL)' }
+foreach ($license in $mpvLicenseFiles) {
+    $target = Join-Path $licenseRoot ('mpv/' + $license.Name)
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+    Copy-Item -LiteralPath $license.FullName -Destination $target -Force
+}
+$ucrtLicenses = Join-Path $ucrtPrefix 'share/licenses'
+if (Test-Path $ucrtLicenses) {
+    $licensePrefix = (Resolve-Path $ucrtLicenses).Path
+    foreach ($license in Get-ChildItem -Path $licensePrefix -File -Recurse) {
+        $relativeLicense = $license.FullName.Substring($licensePrefix.Length).TrimStart('\', '/')
+        $target = Join-Path (Join-Path $licenseRoot 'MSYS2') $relativeLicense
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
+        Copy-Item -LiteralPath $license.FullName -Destination $target -Force
+    }
+}
+
+Set-GitHubEnvironment 'MPV_INCLUDE_DIR' $mpvIncludeDir
+Set-GitHubEnvironment 'MPV_LIB' $importLibrary.FullName
+Set-GitHubEnvironment 'MPV_RUNTIME_DIR' $runtimeDir
+Set-GitHubEnvironment 'SDL2_DIR' (Split-Path -Parent $sdlConfig)
+Set-GitHubEnvironment 'AURA_WINDOWS_TOOLCHAIN' 'mingw'
+Set-GitHubEnvironment 'CMAKE_GENERATOR' 'Ninja'
+
+$dllCount = (Get-ChildItem -Path $runtimeDir -Filter '*.dll' -File).Count
+Write-Host "[Aura Player] Prepared an offline Windows runtime with $dllCount DLLs." -ForegroundColor Green
+Write-Host "[Aura Player] Native payload: $runtimeDir"
+Write-Host '[Aura Player] Compiler, CMake, Ninja, headers and import libraries remain build-only and are not added to the installer.'
+) {
     Stop-Build "The SDL2 package is not installed in the active UCRT64 environment: '$sdlPackage'."
 }
 Write-Host "[Aura Player] Using the SDL2 package provided by the configured UCRT64 repository: $sdlPackage" -ForegroundColor Green
