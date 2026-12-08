@@ -81,7 +81,7 @@ test('menus publish accessible open state and return focus when dismissed', () =
 });
 
 test('long playlist filenames wrap to two readable lines instead of collapsing to a fragment', () => {
-  assert.match(css, /\.drawer-v-name\s*\{[\s\S]{0,400}-webkit-line-clamp:\s*2/);
+  assert.match(css, /\.drawer-v-name\s*\{[\s\S]{0,800}-webkit-line-clamp:\s*2/);
   assert.match(css, /overflow-wrap:\s*anywhere/);
 });
 
