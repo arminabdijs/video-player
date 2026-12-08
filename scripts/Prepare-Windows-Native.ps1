@@ -90,7 +90,10 @@ if (-not (Get-Command msys2 -ErrorAction SilentlyContinue)) {
 $sdlPackageOutput = & msys2 -c 'pacman -Q mingw-w64-ucrt-x86_64-SDL2' 2>$null
 $sdlPackageExitCode = $LASTEXITCODE
 $sdlPackage = ($sdlPackageOutput | Out-String).Trim()
-if ($sdlPackageExitCode -ne 0 -or $sdlPackage -notmatch '^mingw-w64-ucrt-x86_64-SDL2\s+\S+
+if ($sdlPackageExitCode -ne 0 -or -not $sdlPackage.StartsWith('mingw-w64-ucrt-x86_64-SDL2 ')) {
+    Stop-Build "The SDL2 package is not installed in the active UCRT64 environment: '$sdlPackage'."
+}
+Write-Host "[Aura Player] Using the SDL2 package provided by the configured UCRT64 repository: $sdlPackage" -ForegroundColor Green
 if (-not (Test-Path $sdlConfig) -or -not (Test-Path $sdlDll)) {
     Stop-Build "SDL2 development/runtime package not found under the active UCRT64 prefix: $ucrtPrefix"
 }
