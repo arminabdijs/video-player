@@ -876,6 +876,7 @@ function closePlayerContextMenu() {
 function closeKeyboardHelp({ restoreFocus = false } = {}) {
   const wasOpen = Boolean(keyboardHelpPanel?.classList.contains('open'));
   keyboardHelpPanel?.classList.remove('open');
+  keyboardHelpPanel?.setAttribute('aria-hidden', 'true');
   const restoreTarget = keyboardHelpReturnFocus;
   keyboardHelpReturnFocus = null;
   if (restoreFocus && wasOpen) {
@@ -1231,6 +1232,9 @@ function toggleKeyboardHelp(forceOpen = null) {
     panel.className = 'player-keyboard-help';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'false');
+    panel.setAttribute('aria-hidden', 'true');
+    panel.setAttribute('aria-labelledby', 'playerKeyboardHelpTitle');
+    panel.setAttribute('aria-describedby', 'playerKeyboardHelpDescription');
     panel.setAttribute('aria-label', 'همه میانبرها و کنترل‌های پلیر');
 
     const header = document.createElement('div');
@@ -1241,8 +1245,10 @@ function toggleKeyboardHelp(forceOpen = null) {
     eyebrow.className = 'player-help-eyebrow';
     eyebrow.textContent = 'AURA PLAYER · COMPLETE SHORTCUTS';
     const title = document.createElement('strong');
+    title.id = 'playerKeyboardHelpTitle';
     title.textContent = 'همه میانبرها و کنترل‌ها';
     const description = document.createElement('p');
+    description.id = 'playerKeyboardHelpDescription';
     description.textContent = 'فهرست کامل فرمان‌های صفحه‌کلید و کنترل با ماوس؛ میانبرها هنگام فوکوس روی فیلدهای ورودی غیرفعال‌اند.';
     titleWrap.append(eyebrow, title, description);
     const closeButton = document.createElement('button');
@@ -1388,6 +1394,7 @@ function toggleKeyboardHelp(forceOpen = null) {
   closeSubtitleMenu();
   closePlayerContextMenu();
   keyboardHelpPanel.classList.add('open');
+  keyboardHelpPanel.setAttribute('aria-hidden', 'false');
   positionPlayerOverlayCentered(keyboardHelpPanel);
   showControls();
   keyboardHelpPanel.querySelector('input[type="search"]')?.focus({ preventScroll: true });
@@ -3655,6 +3662,7 @@ function openSpeedMenu() {
   clearControlsTimer();
   updateSpeedUI(currentPlaybackRate);
   positionPlayerOverlayNear(speedMenu, speedBtn);
+  speedInput?.focus({ preventScroll: true });
 }
 
 function closeSpeedMenu() {
@@ -3684,6 +3692,7 @@ function openSubtitleMenu() {
   subBtn.classList.add('active');
   clearControlsTimer();
   positionPlayerOverlayNear(subtitleMenu, subBtn);
+  subtitleMenu.querySelector('button:not(:disabled), input:not(:disabled), select:not(:disabled)')?.focus({ preventScroll: true });
 
   // Embedded MKV subtitles are parsed only when the user opens subtitle settings.
   if (pendingMatroskaFile && !matroskaScanStarted) {
@@ -4564,6 +4573,7 @@ function openPlaylistDrawer() {
   livePlaylistDrawer.setAttribute('aria-hidden', 'false');
   toggleDrawerBtn?.setAttribute('aria-expanded', 'true');
   showControls();
+  drawerSearchInput?.focus({ preventScroll: true });
 }
 
 function closePlaylistDrawer({ restoreFocus = false } = {}) {
@@ -5183,6 +5193,7 @@ subBtn?.addEventListener('click', (event) => {
 closeSubtitle?.addEventListener('click', (event) => {
   event.stopPropagation();
   closeSubtitleMenu();
+  subBtn?.focus({ preventScroll: true });
 });
 
 subtitleToggle?.addEventListener('click', (event) => {
@@ -5243,6 +5254,7 @@ speedBtn?.addEventListener('click', (event) => {
 closeSpeed?.addEventListener('click', (event) => {
   event.stopPropagation();
   closeSpeedMenu();
+  speedBtn?.focus({ preventScroll: true });
 });
 
 speedRange?.addEventListener('input', () => {
