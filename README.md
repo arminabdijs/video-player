@@ -110,11 +110,11 @@ Shortcuts are active in the player workspace and are ignored while editing text 
 | `I` | Toggle Picture-in-Picture |
 | `Ctrl` + `S` | Capture the current frame |
 | `?` | Open the searchable shortcut reference |
-| `Esc` | Close the topmost open panel; if no panel is open, exit fullscreen or pause playback |
+| `Esc` | Close the topmost open panel; if no panel is open, pause playback |
 
 ### Window and panel behavior
 
-Aura Player uses a consistent dismissal order. Pressing `Esc` closes one topmost open menu or panel at a time (quick menu, shortcut reference, subtitle/speed panel, playlist drawer). It does not stop or restart the current media. When no panel is open, `Esc` exits fullscreen if active; otherwise it pauses playback. While typing in an editable field, `Esc` is left to that field or dialog.
+Aura Player uses a consistent dismissal order. Pressing `Esc` closes one topmost open menu or panel at a time (quick menu, shortcut reference, subtitle/speed panel, playlist drawer). It does not stop or restart the current media. When no panel is open, `Esc` pauses playback whether the player is fullscreen or windowed. Use `F` to leave fullscreen. While typing in an editable field, `Esc` is left to that field or dialog.
 
 Non-modal panels can also be dismissed by clicking outside them. The playlist toolbar button toggles the playlist drawer, so the close icon is not the only way to dismiss it.
 
