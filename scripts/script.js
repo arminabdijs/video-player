@@ -1,5 +1,7 @@
 'use strict';
 
+const overlayManager = window.AuraOverlayManager;
+
 const explorerView = document.getElementById('explorerView');
 const playerWorkspace = document.getElementById('playerWorkspace');
 const foldersContainer = document.getElementById('foldersContainer');
@@ -389,6 +391,7 @@ let osdTimer = null;
 let scrubState = null;
 let playerContextMenu = null;
 let keyboardHelpPanel = null;
+let keyboardHelpReturnFocus = null;
 let aspectRatioMode = 'contain';
 let searchRenderTimer = null;
 let lastProgressUiUpdateAt = 0;
@@ -851,10 +854,127 @@ function repositionOpenPlayerOverlays() {
 let playerContextMenuAnchor = null;
 
 function closePlayerContextMenu() {
-  if (!playerContextMenu) return;
+  if (!playerContextMenu) return false;
+  const wasOpen = playerContextMenu.classList.contains('open');
   playerContextMenu.classList.remove('open');
   playerContextMenu.setAttribute('aria-hidden', 'true');
   quickMenuBtn?.setAttribute('aria-expanded', 'false');
+  return wasOpen;
+}
+
+function closeKeyboardHelp({ restoreFocus = false } = {}) {
+  const wasOpen = Boolean(keyboardHelpPanel?.classList.contains('open'));
+  keyboardHelpPanel?.classList.remove('open');
+  const restoreTarget = keyboardHelpReturnFocus;
+  keyboardHelpReturnFocus = null;
+  if (restoreFocus && wasOpen) {
+    const target = restoreTarget?.isConnected ? restoreTarget : quickMenuBtn;
+    target?.focus?.({ preventScroll: true });
+  }
+  return wasOpen;
+}
+
+function getPlayerSurfaceLayers() {
+  const browserPipOpen = Boolean(document.pictureInPictureElement);
+  const nativePipOpen = Boolean(nativeMpvActive && desktopPiPActive);
+  return [
+    {
+      id: 'quick-menu',
+      priority: 100,
+      open: Boolean(playerContextMenu?.classList.contains('open')),
+      element: playerContextMenu,
+      trigger: quickMenuBtn,
+      restoreFocus: quickMenuBtn,
+      dismiss: () => closePlayerContextMenu(),
+    },
+    {
+      id: 'keyboard-help',
+      priority: 90,
+      open: Boolean(keyboardHelpPanel?.classList.contains('open')),
+      element: keyboardHelpPanel,
+      trigger: keyboardHelpReturnFocus || quickMenuBtn,
+      restoreFocus: keyboardHelpReturnFocus || quickMenuBtn,
+      dismiss: () => closeKeyboardHelp(),
+    },
+    {
+      id: 'subtitle-menu',
+      priority: 80,
+      open: Boolean(subtitleMenu?.classList.contains('open')),
+      element: subtitleMenu,
+      trigger: subBtn,
+      restoreFocus: subBtn,
+      dismiss: () => closeSubtitleMenu(),
+    },
+    {
+      id: 'speed-menu',
+      priority: 80,
+      open: Boolean(speedMenu?.classList.contains('open')),
+      element: speedMenu,
+      trigger: speedBtn,
+      restoreFocus: speedBtn,
+      dismiss: () => closeSpeedMenu(),
+    },
+    {
+      id: 'playlist-drawer',
+      priority: 60,
+      open: Boolean(livePlaylistDrawer?.classList.contains('open')),
+      element: livePlaylistDrawer,
+      trigger: toggleDrawerBtn,
+      restoreFocus: toggleDrawerBtn,
+      dismiss: () => closePlaylistDrawer(),
+    },
+    {
+      id: 'native-pip-window',
+      priority: 50,
+      open: nativePipOpen,
+      element: null,
+      trigger: pipBtn,
+      restoreFocus: pipBtn,
+      dismiss: () => { void togglePiP(); },
+    },
+    {
+      id: 'browser-pip-window',
+      priority: 50,
+      open: browserPipOpen,
+      element: null,
+      trigger: pipBtn,
+      restoreFocus: pipBtn,
+      dismiss: () => { void document.exitPictureInPicture?.().catch(() => {}); },
+    },
+  ].filter((layer) => layer.open);
+}
+
+function dismissTopmostPlayerSurface({ restoreFocus = false } = {}) {
+  const layers = getPlayerSurfaceLayers();
+  const dismissedId = overlayManager?.dismissTopmost(layers);
+  if (!dismissedId) return false;
+  if (restoreFocus) {
+    const layer = layers.find((entry) => entry.id === dismissedId);
+    const target = layer?.restoreFocus || layer?.trigger;
+    target?.focus?.({ preventScroll: true });
+  }
+  return true;
+}
+
+function handlePlayerSurfaceOutsidePointer(event) {
+  const layers = getPlayerSurfaceLayers().filter((layer) => layer.element);
+  const topmost = overlayManager?.getTopmost(layers);
+  if (!topmost?.element) return;
+  if (topmost.element.contains(event.target) || topmost.trigger?.contains(event.target)) return;
+  topmost.dismiss();
+}
+
+function isEditablePlayerTarget(target) {
+  return Boolean(target?.closest?.("input, textarea, select, [contenteditable='true'], [role='textbox']"));
+}
+
+function pausePlaybackFromEscape() {
+  if (nativeMpvActive) {
+    void window.auraDesktop?.commandEmbeddedMpv({ type: 'pause' }).catch(() => {});
+  } else if (!video.paused && !video.ended) {
+    video.pause();
+  }
+  showControls();
 }
 
 function refreshPlayerContextMenu() {
@@ -1056,7 +1176,9 @@ function ensurePlayerContextMenu() {
     else if (event.key === 'End') next = buttons.length - 1;
     else if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       closePlayerContextMenu();
+      quickMenuBtn?.focus({ preventScroll: true });
       return;
     }
     if (next !== null && buttons[next]) {
@@ -1075,7 +1197,7 @@ function ensurePlayerContextMenu() {
 function openPlayerContextMenu(event) {
   closeSpeedMenu();
   closeSubtitleMenu();
-  if (keyboardHelpPanel?.classList.contains('open')) keyboardHelpPanel.classList.remove('open');
+  if (keyboardHelpPanel?.classList.contains('open')) closeKeyboardHelp();
   event.preventDefault?.();
   event.stopPropagation?.();
   const menu = ensurePlayerContextMenu();
@@ -1115,7 +1237,7 @@ function toggleKeyboardHelp(forceOpen = null) {
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', 'بستن فهرست میانبرها');
     closeButton.textContent = '×';
-    closeButton.addEventListener('click', () => panel.classList.remove('open'));
+    closeButton.addEventListener('click', () => closeKeyboardHelp({ restoreFocus: true }));
     header.append(titleWrap, closeButton);
     panel.appendChild(header);
 
@@ -1238,18 +1360,25 @@ function toggleKeyboardHelp(forceOpen = null) {
     keyboardHelpPanel = panel;
   }
 
-  const shouldOpen = forceOpen === null ? !keyboardHelpPanel.classList.contains('open') : forceOpen;
-  if (shouldOpen) {
-    closeSpeedMenu();
-    closeSubtitleMenu();
+  const wasOpen = keyboardHelpPanel.classList.contains('open');
+  const shouldOpen = forceOpen === null ? !wasOpen : forceOpen;
+  if (!shouldOpen) {
+    closeKeyboardHelp({ restoreFocus: forceOpen === null });
+    closePlayerContextMenu();
+    return;
   }
-  keyboardHelpPanel.classList.toggle('open', shouldOpen);
+
+  const activeElement = document.activeElement;
+  keyboardHelpReturnFocus = activeElement?.closest?.('#playerContextMenu')
+    ? quickMenuBtn
+    : activeElement;
+  closeSpeedMenu();
+  closeSubtitleMenu();
   closePlayerContextMenu();
-  if (shouldOpen) {
-    positionPlayerOverlayCentered(keyboardHelpPanel);
-    showControls();
-    keyboardHelpPanel.querySelector('input[type="search"]')?.focus({ preventScroll: true });
-  }
+  keyboardHelpPanel.classList.add('open');
+  positionPlayerOverlayCentered(keyboardHelpPanel);
+  showControls();
+  keyboardHelpPanel.querySelector('input[type="search"]')?.focus({ preventScroll: true });
 }
 
 function isPlayerControlTarget(target) {
@@ -2364,7 +2493,7 @@ function playIndex(index, folderVideosList = null) {
   closeSubtitleMenu();
   closeSpeedMenu();
 
-  livePlaylistDrawer.classList.remove('open');
+  closePlaylistDrawer();
 
   clearControlsTimer();
 
@@ -2656,7 +2785,7 @@ function returnToExplorer(pauseVideo = true) {
     releaseActiveVideoSource();
   }
 
-  livePlaylistDrawer.classList.remove('open');
+  closePlaylistDrawer();
 
   closeSubtitleMenu();
   closeSpeedMenu();
@@ -3497,10 +3626,12 @@ function applySelectedSpeed() {
 
 function openSpeedMenu() {
   closePlayerContextMenu();
-  if (keyboardHelpPanel?.classList.contains('open')) toggleKeyboardHelp(false);
+  if (keyboardHelpPanel?.classList.contains('open')) closeKeyboardHelp();
   closeSubtitleMenu();
   mountPlayerOverlay(speedMenu);
   speedMenu.classList.add('open');
+  speedMenu.setAttribute('aria-hidden', 'false');
+  speedBtn?.setAttribute('aria-expanded', 'true');
   speedBtn.classList.add('active');
   clearControlsTimer();
   updateSpeedUI(currentPlaybackRate);
@@ -3509,6 +3640,8 @@ function openSpeedMenu() {
 
 function closeSpeedMenu() {
   speedMenu.classList.remove('open');
+  speedMenu.setAttribute('aria-hidden', 'true');
+  speedBtn?.setAttribute('aria-expanded', 'false');
 
   speedBtn.classList.remove('active');
 
@@ -3523,10 +3656,12 @@ function closeSpeedMenu() {
 
 function openSubtitleMenu() {
   closePlayerContextMenu();
-  if (keyboardHelpPanel?.classList.contains('open')) toggleKeyboardHelp(false);
+  if (keyboardHelpPanel?.classList.contains('open')) closeKeyboardHelp();
   closeSpeedMenu();
   mountPlayerOverlay(subtitleMenu);
   subtitleMenu.classList.add('open');
+  subtitleMenu.setAttribute('aria-hidden', 'false');
+  subBtn?.setAttribute('aria-expanded', 'true');
   subBtn.classList.add('active');
   clearControlsTimer();
   positionPlayerOverlayNear(subtitleMenu, subBtn);
@@ -3539,6 +3674,8 @@ function openSubtitleMenu() {
 
 function closeSubtitleMenu() {
   subtitleMenu.classList.remove('open');
+  subtitleMenu.setAttribute('aria-hidden', 'true');
+  subBtn?.setAttribute('aria-expanded', 'false');
 
   if (!subtitleEnabled) {
     subBtn.classList.remove('active');
@@ -4313,20 +4450,32 @@ randomModeBtn?.addEventListener('click', (event) => {
    DRAWER BUTTON
 ========================================================= */
 
-toggleDrawerBtn?.addEventListener('click', (event) => {
-  event.stopPropagation();
-
+function openPlaylistDrawer() {
   syncDrawerPlaybackState();
   livePlaylistDrawer.classList.add('open');
-
+  livePlaylistDrawer.setAttribute('aria-hidden', 'false');
+  toggleDrawerBtn?.setAttribute('aria-expanded', 'true');
   showControls();
+}
+
+function closePlaylistDrawer({ restoreFocus = false } = {}) {
+  const wasOpen = livePlaylistDrawer.classList.contains('open');
+  livePlaylistDrawer.classList.remove('open');
+  livePlaylistDrawer.setAttribute('aria-hidden', 'true');
+  toggleDrawerBtn?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus && wasOpen) toggleDrawerBtn?.focus({ preventScroll: true });
+  return wasOpen;
+}
+
+toggleDrawerBtn?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  if (livePlaylistDrawer.classList.contains('open')) closePlaylistDrawer();
+  else openPlaylistDrawer();
 });
 
 closeDrawerBtn?.addEventListener('click', (event) => {
   event.stopPropagation();
-
-  livePlaylistDrawer.classList.remove('open');
-
+  closePlaylistDrawer({ restoreFocus: true });
   showControls();
 });
 
@@ -4895,12 +5044,7 @@ playerStage?.addEventListener('mousedown', (event) => {
     playNextVideo();
   }
 });
-document.addEventListener('pointerdown', (event) => {
-  if (playerContextMenu && !playerContextMenu.contains(event.target) && !quickMenuBtn?.contains(event.target)) closePlayerContextMenu();
-  if (keyboardHelpPanel && !keyboardHelpPanel.contains(event.target) && event.target !== playerStage) {
-    keyboardHelpPanel.classList.remove('open');
-  }
-});
+document.addEventListener('pointerdown', handlePlayerSurfaceOutsidePointer);
 
 /* =========================================================
    SUBTITLE MENU
@@ -5005,23 +5149,7 @@ applySpeed?.addEventListener('click', (event) => {
   applySelectedSpeed();
 });
 
-/* =========================================================
-   OUTSIDE CLICK
-========================================================= */
-
-document.addEventListener('click', (event) => {
-  if (!event.target.closest('#subtitleMenu') && !event.target.closest('#subtitleBtn')) {
-    closeSubtitleMenu();
-  }
-
-  if (!event.target.closest('#speedMenu') && !event.target.closest('#speedBtn')) {
-    closeSpeedMenu();
-  }
-
-  if (!event.target.closest('#livePlaylistDrawer') && !event.target.closest('#toggleDrawerBtn')) {
-    livePlaylistDrawer.classList.remove('open');
-  }
-});
+/* Overlay dismissal is centralized in handlePlayerSurfaceOutsidePointer. */
 
 /* =========================================================
    VOLUME
@@ -5102,19 +5230,28 @@ document.addEventListener('keydown', (event) => {
   if (!playerWorkspace.classList.contains('active')) return;
 
   const target = event.target;
-  const tag = target?.tagName;
-  const interactive = target?.closest?.("button, input, textarea, select, a, [contenteditable='true']");
-
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || interactive) {
-    if (event.key === 'Escape') {
-      closeSubtitleMenu();
-      closeSpeedMenu();
-      closePlayerContextMenu();
-      keyboardHelpPanel?.classList.remove('open');
-      livePlaylistDrawer.classList.remove('open');
+  if (event.key === 'Escape') {
+    if (event.repeat) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const action = overlayManager?.resolveEscapeAction({
+      layers: getPlayerSurfaceLayers(),
+      isEditable: isEditablePlayerTarget(target),
+      isFullscreen: Boolean(document.fullscreenElement),
+    });
+    if (action?.type === 'dismiss-layer') {
+      dismissTopmostPlayerSurface({ restoreFocus: true });
+    } else if (action?.type === 'exit-fullscreen') {
+      document.exitFullscreen?.().catch?.(() => {});
+    } else if (action?.type === 'pause') {
+      pausePlaybackFromEscape();
     }
     return;
   }
+
+  if (event.isComposing || isEditablePlayerTarget(target)) return;
+  const interactive = target?.closest?.("button, a, [role='button']");
+  if (interactive) return;
 
   const key = event.key.toLowerCase();
   const seekDirection = key === 'arrowleft' ? -1 : key === 'arrowright' ? 1 : 0;
@@ -5232,14 +5369,6 @@ document.addEventListener('keydown', (event) => {
     case '?':
       event.preventDefault();
       toggleKeyboardHelp();
-      break;
-    case 'escape':
-      closeSubtitleMenu();
-      closeSpeedMenu();
-      closePlayerContextMenu();
-      keyboardHelpPanel?.classList.remove('open');
-      livePlaylistDrawer.classList.remove('open');
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       break;
     default:
       if (event.ctrlKey && key === 's') {
