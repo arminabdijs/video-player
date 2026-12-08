@@ -306,6 +306,7 @@ const drawerSearchInput = document.getElementById('drawerSearchInput');
 const drawerSearchClearBtn = document.getElementById('drawerSearchClearBtn');
 const drawerResultCount = document.getElementById('drawerResultCount');
 const drawerSearchEmpty = document.getElementById('drawerSearchEmpty');
+const drawerResizeHandle = document.getElementById('drawerResizeHandle');
 
 const fabSelectFolder = document.getElementById('fabSelectFolder');
 
@@ -397,6 +398,10 @@ let playerContextMenu = null;
 let keyboardHelpPanel = null;
 let keyboardHelpReturnFocus = null;
 let drawerSearchQuery = '';
+let drawerResizePointerId = null;
+let drawerResizeStartX = 0;
+let drawerResizeStartWidth = 400;
+let drawerWidthPx = 400;
 let aspectRatioMode = 'contain';
 let searchRenderTimer = null;
 let lastProgressUiUpdateAt = 0;
@@ -864,6 +869,7 @@ function closePlayerContextMenu() {
   playerContextMenu.classList.remove('open');
   playerContextMenu.setAttribute('aria-hidden', 'true');
   quickMenuBtn?.setAttribute('aria-expanded', 'false');
+  if (wasOpen && !video.paused && !video.ended) scheduleHideControls();
   return wasOpen;
 }
 
@@ -876,6 +882,7 @@ function closeKeyboardHelp({ restoreFocus = false } = {}) {
     const target = restoreTarget?.isConnected ? restoreTarget : quickMenuBtn;
     target?.focus?.({ preventScroll: true });
   }
+  if (wasOpen && !video.paused && !video.ended) scheduleHideControls();
   return wasOpen;
 }
 
@@ -1289,7 +1296,7 @@ function toggleKeyboardHelp(forceOpen = null) {
           ['ثبت تصویر از فریم فعلی', 'Ctrl + S'],
           ['روشن / خاموش‌کردن زیرنویس', 'C'],
           ['نمایش / بستن همه میانبرها', '?'],
-          ['بستن منوها / خروج از تمام‌صفحه', 'Esc'],
+          ['بستن پنجرهٔ بالایی؛ در نبود پنجره توقف پخش', 'Esc'],
         ],
       },
       {
@@ -3857,6 +3864,16 @@ function showSeekFeedback(direction) {
    CONTROL VISIBILITY
 ========================================================= */
 
+function hasBlockingPlayerOverlay() {
+  return Boolean(
+    playerContextMenu?.classList.contains('open') ||
+    keyboardHelpPanel?.classList.contains('open') ||
+    speedMenu?.classList.contains('open') ||
+    subtitleMenu?.classList.contains('open') ||
+    livePlaylistDrawer?.classList.contains('open')
+  );
+}
+
 function clearControlsTimer() {
   if (controlsTimer) {
     clearTimeout(controlsTimer);
@@ -3868,12 +3885,10 @@ function clearControlsTimer() {
 function scheduleHideControls() {
   clearTimeout(controlsTimer);
 
-  if (video.paused || video.ended || speedMenu.classList.contains('open') || subtitleMenu.classList.contains('open') || livePlaylistDrawer.classList.contains('open')) {
-    return;
-  }
+  if (video.paused || video.ended || hasBlockingPlayerOverlay()) return;
 
   controlsTimer = setTimeout(() => {
-    if (!video.paused && !video.ended && !speedMenu.classList.contains('open') && !subtitleMenu.classList.contains('open') && !livePlaylistDrawer.classList.contains('open')) {
+    if (!video.paused && !video.ended && !hasBlockingPlayerOverlay()) {
       playerStage.classList.add('hide-controls');
     }
   }, HIDE_DELAY);
@@ -4462,7 +4477,88 @@ randomModeBtn?.addEventListener('click', (event) => {
    DRAWER BUTTON
 ========================================================= */
 
+const DRAWER_WIDTH_STORAGE = 'aura_drawer_width';
+const DRAWER_WIDTH_DEFAULT = 400;
+const DRAWER_WIDTH_MIN = 280;
+const DRAWER_WIDTH_MAX = 520;
+
+function getDrawerWidthLimit() {
+  return Math.min(DRAWER_WIDTH_MAX, Math.max(DRAWER_WIDTH_MIN, Math.floor((window.innerWidth || 1024) * 0.48)));
+}
+
+function applyDrawerWidth(value, { persist = false } = {}) {
+  const maxWidth = getDrawerWidthLimit();
+  drawerWidthPx = clamp(Number(value) || DRAWER_WIDTH_DEFAULT, DRAWER_WIDTH_MIN, maxWidth);
+  livePlaylistDrawer?.style.setProperty('--aura-drawer-width', `${drawerWidthPx}px`);
+  if (drawerResizeHandle) {
+    drawerResizeHandle.setAttribute('aria-valuenow', String(Math.round(drawerWidthPx)));
+    drawerResizeHandle.setAttribute('aria-valuemax', String(maxWidth));
+    drawerResizeHandle.setAttribute('aria-valuetext', `${Math.round(drawerWidthPx)} پیکسل`);
+  }
+  if (persist) {
+    try { localStorage.setItem(DRAWER_WIDTH_STORAGE, String(Math.round(drawerWidthPx))); } catch {}
+  }
+}
+
+function restoreDrawerWidth() {
+  let stored = DRAWER_WIDTH_DEFAULT;
+  try {
+    const parsed = Number(localStorage.getItem(DRAWER_WIDTH_STORAGE));
+    if (Number.isFinite(parsed) && parsed > 0) stored = parsed;
+  } catch {}
+  applyDrawerWidth(stored);
+}
+
+function finishDrawerResize(event) {
+  if (drawerResizePointerId === null || (event && event.pointerId !== drawerResizePointerId)) return;
+  const pointerId = drawerResizePointerId;
+  drawerResizePointerId = null;
+  livePlaylistDrawer?.classList.remove('resizing');
+  if (drawerResizeHandle?.hasPointerCapture?.(pointerId)) {
+    try { drawerResizeHandle.releasePointerCapture(pointerId); } catch {}
+  }
+  applyDrawerWidth(drawerWidthPx, { persist: true });
+}
+
+drawerResizeHandle?.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0 || !livePlaylistDrawer.classList.contains('open')) return;
+  event.preventDefault();
+  drawerResizePointerId = event.pointerId;
+  drawerResizeStartX = event.clientX;
+  drawerResizeStartWidth = livePlaylistDrawer.getBoundingClientRect().width || drawerWidthPx;
+  livePlaylistDrawer.classList.add('resizing');
+  try { drawerResizeHandle.setPointerCapture(event.pointerId); } catch {}
+});
+
+drawerResizeHandle?.addEventListener('pointermove', (event) => {
+  if (drawerResizePointerId !== event.pointerId) return;
+  event.preventDefault();
+  // The drawer is anchored to the right edge; dragging its left edge left makes it wider.
+  applyDrawerWidth(drawerResizeStartWidth + drawerResizeStartX - event.clientX);
+});
+
+drawerResizeHandle?.addEventListener('pointerup', finishDrawerResize);
+drawerResizeHandle?.addEventListener('pointercancel', finishDrawerResize);
+drawerResizeHandle?.addEventListener('lostpointercapture', finishDrawerResize);
+
+drawerResizeHandle?.addEventListener('keydown', (event) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const maxWidth = getDrawerWidthLimit();
+  const nextWidth = event.key === 'Home'
+    ? DRAWER_WIDTH_DEFAULT
+    : event.key === 'End'
+      ? maxWidth
+      : drawerWidthPx + (event.key === 'ArrowLeft' ? 16 : -16);
+  applyDrawerWidth(nextWidth, { persist: true });
+});
+
+window.addEventListener('resize', () => {
+  if (livePlaylistDrawer?.classList.contains('open')) applyDrawerWidth(drawerWidthPx);
+});
+
 function openPlaylistDrawer() {
+  restoreDrawerWidth();
   syncDrawerPlaybackState();
   livePlaylistDrawer.classList.add('open');
   livePlaylistDrawer.setAttribute('aria-hidden', 'false');
@@ -4476,6 +4572,7 @@ function closePlaylistDrawer({ restoreFocus = false } = {}) {
   livePlaylistDrawer.setAttribute('aria-hidden', 'true');
   toggleDrawerBtn?.setAttribute('aria-expanded', 'false');
   if (restoreFocus && wasOpen) toggleDrawerBtn?.focus({ preventScroll: true });
+  if (wasOpen && !video.paused && !video.ended) scheduleHideControls();
   return wasOpen;
 }
 
