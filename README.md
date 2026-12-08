@@ -149,8 +149,8 @@ A version tag matching `v*` starts the release pipeline:
 Create and push a version tag only when the source is ready for public distribution:
 
 ```bash
-git tag v2.5.31
-git push origin v2.5.31
+git tag v2.5.30
+git push origin v2.5.30
 ```
 
 Use the actual next version for the tag; the example above is illustrative. The version in `package.json` must match the intended release version before tagging.
