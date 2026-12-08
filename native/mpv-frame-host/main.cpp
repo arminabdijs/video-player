@@ -792,8 +792,8 @@ int diagnoseCodecs(bool verifyRequired) {
     "vc1", "wmv1", "wmv2", "wmv3", "mjpeg", "prores", "dnxhd", "ffv1", "huffyuv", "theora", "dvvideo",
     "aac", "mp3", "ac3", "eac3", "truehd", "mlp", "flac", "opus", "vorbis", "alac",
     "ape", "wavpack", "wmav1", "wmav2", "pcm_s16le", "pcm_s24le"
-  const std::vector<std::string> optional = { "dca" };
   };
+  const std::vector<std::string> optional = { "dca" };
   std::vector<std::string> discovered;
   codecProbeCheckpoint("[codec-probe] creating libmpv handle");
   mpv_handle *mpv = mpv_create();
