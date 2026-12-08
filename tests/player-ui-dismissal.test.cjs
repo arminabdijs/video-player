@@ -78,6 +78,10 @@ test('menus publish accessible open state and return focus when dismissed', () =
   assert.match(script, /speedMenu\.setAttribute\('aria-hidden', 'false'\)/);
   assert.match(script, /speedMenu\.setAttribute\('aria-hidden', 'true'\)/);
   assert.match(script, /target\?\.focus\?\.\(\{ preventScroll: true \}\)/);
+  assert.match(script, /panel\.setAttribute\('aria-hidden', 'true'\)/);
+  assert.match(script, /keyboardHelpPanel\.setAttribute\('aria-hidden', 'false'\)/);
+  assert.match(script, /speedInput\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(script, /drawerSearchInput\?\.focus\(\{ preventScroll: true \}\)/);
 });
 
 test('long playlist filenames wrap to two readable lines instead of collapsing to a fragment', () => {
