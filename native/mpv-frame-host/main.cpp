@@ -703,21 +703,33 @@ int diagnoseCodecs(bool verifyRequired) {
     "ape", "wavpack", "wmav1", "wmav2", "pcm_s16le", "pcm_s24le"
   };
   std::vector<std::string> discovered;
+  std::cerr << "[codec-probe] creating libmpv handle" << std::endl;
   mpv_handle *mpv = mpv_create();
   if (!mpv) throw std::runtime_error("mpv_create failed.");
   // This is a build-time, headless inventory check. Never wait for a real host audio device on CI.
-  mpv_set_option_string(mpv, "config", "no");
-  mpv_set_option_string(mpv, "ao", "null");
-  mpv_set_option_string(mpv, "vo", "null");
-  mpv_set_option_string(mpv, "audio-display", "no");
-  mpv_set_option_string(mpv, "terminal", "no");
+  const auto setProbeOption = [mpv](const char *name, const char *value) {
+    const int status = mpv_set_option_string(mpv, name, value);
+    if (status < 0) throw std::runtime_error(std::string("Could not set codec probe option ") + name + ": " + mpv_error_string(status));
+  };
+  setProbeOption("config", "no");
+  setProbeOption("ao", "null");
+  setProbeOption("vo", "null");
+  setProbeOption("audio-display", "no");
+  setProbeOption("terminal", "no");
+  setProbeOption("input-default-bindings", "no");
+  setProbeOption("osc", "no");
+  setProbeOption("load-scripts", "no");
+  setProbeOption("force-window", "no");
+  std::cerr << "[codec-probe] options accepted; calling mpv_initialize" << std::endl;
   const int initialized = mpv_initialize(mpv);
+  std::cerr << "[codec-probe] mpv_initialize returned " << initialized << std::endl;
   if (initialized < 0) {
     const std::string message = mpv_error_string(initialized);
     mpv_terminate_destroy(mpv);
     throw std::runtime_error("mpv_initialize failed: " + message);
   }
 
+  std::cerr << "[codec-probe] querying decoder-list" << std::endl;
   mpv_node result{};
   const int propertyResult = mpv_get_property(mpv, "decoder-list", MPV_FORMAT_NODE, &result);
   if (propertyResult < 0 || result.format != MPV_FORMAT_NODE_ARRAY || !result.u.list) {
@@ -726,6 +738,7 @@ int diagnoseCodecs(bool verifyRequired) {
     throw std::runtime_error("libmpv did not expose decoder-list; codec availability cannot be diagnosed.");
   }
 
+  std::cerr << "[codec-probe] decoder-list contains " << result.u.list->num << " entries" << std::endl;
   std::cout << "{\"decoders\":[";
   bool first = true;
   const mpv_node_list *list = result.u.list;
