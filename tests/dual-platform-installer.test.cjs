@@ -78,7 +78,7 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(windowsPrepare, /objdump/);
   assert.match(windowsPrepare, /Unresolved non-system DLL dependency/);
   assert.match(windowsPrepare, /System32/);
-  assert.match(windowsPrepare, /2\.32\.10-1/);
+  assert.match(windowsPrepare, /StartsWith\('mingw-w64-ucrt-x86_64-SDL2 '\)/);
   assert.match(nativeBuilder, /verifyWindowsExecutableDependencies/);
   assert.match(nativeBuilder, /unresolved runtime DLL imports/);
   assert.match(windowsBuilder, /Invoke-Npm @\('ci'/);
