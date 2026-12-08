@@ -103,6 +103,19 @@ AURA_MPV_API_LIST(AURA_DECLARE_MPV_API)
 #endif
 
 namespace {
+
+void codecProbeCheckpoint(const std::string &message) {
+  std::cerr << message << std::endl;
+  const char *logPath = std::getenv("AURA_CODEC_PROBE_LOG");
+  if (logPath && *logPath) {
+    std::ofstream log(logPath, std::ios::out | std::ios::app);
+    if (log) {
+      log << message << '\n';
+      log.flush();
+    }
+  }
+}
+
 #ifdef _WIN32
 HMODULE g_mpvLibrary = nullptr;
 #endif
@@ -771,18 +784,6 @@ std::string nodeText(const mpv_node *node) {
   if (node->format == MPV_FORMAT_INT64) return std::to_string(node->u.int64);
   if (node->format == MPV_FORMAT_DOUBLE) return std::to_string(node->u.double_);
   return {};
-}
-
-void codecProbeCheckpoint(const std::string &message) {
-  std::cerr << message << std::endl;
-  const char *logPath = std::getenv("AURA_CODEC_PROBE_LOG");
-  if (logPath && *logPath) {
-    std::ofstream log(logPath, std::ios::out | std::ios::app);
-    if (log) {
-      log << message << '\n';
-      log.flush();
-    }
-  }
 }
 
 int diagnoseCodecs(bool verifyRequired) {
