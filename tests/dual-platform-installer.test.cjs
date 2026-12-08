@@ -85,10 +85,10 @@ test('Windows CI builds a verified self-contained runtime without installing bui
   assert.match(nativeBuilder, /verifyWindowsExecutableDependencies/);
   assert.match(nativeBuilder, /timeout: platform === 'win32' \? 60000 : 30000/);
   assert.match(codecDiagnostics, /timeout: process\.platform === 'win32' \? 60000 : 20000/);
-  assert.match(nativeSource, /mpv_set_option_string\(mpv, "ao", "null"\)/);
+  assert.match(nativeSource, /setProbeOption\("ao", "null"\)/);
   assert.match(nativeSource, /options accepted; calling mpv_initialize/);
   assert.match(nativeSource, /querying decoder-list/);
-  assert.match(nativeSource, /load-scripts/,);
+  assert.match(nativeSource, /load-scripts/);
   assert.match(nativeBuilder, /unresolved runtime DLL imports/);
   assert.match(windowsBuilder, /Invoke-Npm @\('ci'/);
   assert.match(windowsBuilder, /AURA_WINDOWS_TOOLCHAIN/);
