@@ -5,6 +5,8 @@
 #include <mpv/client.h>
 
 #include <cstdlib>
+#include <cstring>
+#include <utility>
 #include <fstream>
 #include <iostream>
 #include <sstream>
