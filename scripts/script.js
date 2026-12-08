@@ -983,7 +983,7 @@ function isEditablePlayerTarget(target) {
 
 function pausePlaybackFromEscape() {
   if (nativeMpvActive) {
-    void window.auraDesktop?.commandEmbeddedMpv({ type: 'pause' }).catch(() => {});
+    void window.auraDesktop?.commandEmbeddedMpv?.({ type: 'pause' })?.catch?.(() => {});
   } else if (!video.paused && !video.ended) {
     video.pause();
   }
