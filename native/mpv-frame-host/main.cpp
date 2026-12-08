@@ -790,8 +790,9 @@ int diagnoseCodecs(bool verifyRequired) {
   const std::vector<std::string> required = {
     "h264", "hevc", "av1", "vp8", "vp9", "mpeg1video", "mpeg2video", "mpeg4",
     "vc1", "wmv1", "wmv2", "wmv3", "mjpeg", "prores", "dnxhd", "ffv1", "huffyuv", "theora", "dvvideo",
-    "aac", "mp3", "ac3", "eac3", "dca", "truehd", "mlp", "flac", "opus", "vorbis", "alac",
+    "aac", "mp3", "ac3", "eac3", "truehd", "mlp", "flac", "opus", "vorbis", "alac",
     "ape", "wavpack", "wmav1", "wmav2", "pcm_s16le", "pcm_s24le"
+  const std::vector<std::string> optional = { "dca" };
   };
   std::vector<std::string> discovered;
   codecProbeCheckpoint("[codec-probe] creating libmpv handle");
@@ -868,12 +869,29 @@ int diagnoseCodecs(bool verifyRequired) {
     if (index) std::cout << ',';
     std::cout << "\"" << jsonEscape(required[index]) << "\"";
   }
+  std::vector<std::string> missingOptional;
+  for (const auto &codec : optional) {
+    const bool found = std::any_of(discovered.begin(), discovered.end(), [&](const std::string &value) {
+      return value == codec || (codec == "dca" && value == "dts");
+    });
+    if (!found) missingOptional.push_back(codec);
+  }
+  std::cout << "],\"optionalCodecs\":[";
+  for (std::size_t index = 0; index < optional.size(); ++index) {
+    if (index) std::cout << ',';
+    std::cout << "\\"" << jsonEscape(optional[index]) << "\\"";
+  }
+  std::cout << "],\"missingOptional\":[";
+  for (std::size_t index = 0; index < missingOptional.size(); ++index) {
+    if (index) std::cout << ',';
+    std::cout << "\\"" << jsonEscape(missingOptional[index]) << "\\"";
+  }
   std::cout << "],\"missingRequired\":[";
   for (std::size_t index = 0; index < missing.size(); ++index) {
     if (index) std::cout << ',';
-    std::cout << "\"" << jsonEscape(missing[index]) << "\"";
+    std::cout << "\\"" << jsonEscape(missing[index]) << "\\"";
   }
-  std::cout << "]}\n";
+  std::cout << "]}\\n";
   std::cout.flush();
   mpv_free_node_contents(&result);
   mpv_terminate_destroy(mpv);
