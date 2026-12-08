@@ -1,0 +1,405 @@
+/*
+ * Aura Player — UX refinement layer
+ * Scoped to presentation and accessibility. Playback logic and native
+ * rendering paths are intentionally untouched.
+ */
+
+:root {
+  color-scheme: dark;
+  --aura-focus: #c9b5ff;
+  --aura-focus-ring: 0 0 0 3px rgba(201, 181, 255, .28);
+  --aura-elevation-1: 0 2px 8px rgba(0, 0, 0, .18);
+  --aura-elevation-2: 0 10px 28px rgba(0, 0, 0, .28);
+  --aura-border-soft: rgba(230, 224, 233, .09);
+  --aura-motion-fast: 140ms;
+  --aura-motion-normal: 190ms;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+[role="button"],
+.video-poster-card,
+.m3-chip {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, input, select, textarea, [tabindex]:not([tabindex="-1"]), .video-poster-card):focus-visible {
+  outline: 2px solid var(--aura-focus);
+  outline-offset: 3px;
+  box-shadow: var(--aura-focus-ring);
+}
+
+:where(button, .m3-chip):disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.m3-shell {
+  width: min(1480px, 100%);
+  padding: clamp(12px, 2vw, 24px);
+}
+
+.m3-main-content {
+  margin-top: clamp(14px, 2vw, 22px);
+}
+
+.m3-top-bar {
+  gap: 12px;
+  border-color: var(--aura-border-soft);
+  box-shadow: var(--aura-elevation-1);
+}
+
+.top-bar-leading,
+.top-bar-actions,
+.explorer-only-actions {
+  min-width: 0;
+}
+
+.search-field {
+  min-width: min(240px, 100%);
+  min-height: 44px;
+  border-color: var(--aura-border-soft);
+}
+
+.search-field input {
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.search-field input::placeholder {
+  opacity: .76;
+}
+
+.m3-btn-filled-tonal,
+.m3-icon-btn,
+.m3-icon-btn-trans,
+.control-icon-btn,
+.control-button,
+.center-play-trigger {
+  transition:
+    color var(--aura-motion-fast) ease,
+    background-color var(--aura-motion-fast) ease,
+    border-color var(--aura-motion-fast) ease,
+    transform var(--aura-motion-fast) ease,
+    opacity var(--aura-motion-fast) ease;
+}
+
+.m3-btn-filled-tonal,
+.m3-icon-btn,
+.m3-icon-btn-trans,
+.control-icon-btn,
+.control-button {
+  min-width: 42px;
+  min-height: 42px;
+}
+
+.m3-btn-filled-tonal {
+  gap: 9px;
+  border: 1px solid rgba(208, 188, 255, .16);
+}
+
+.m3-icon-btn:hover,
+.m3-icon-btn-trans:hover,
+.control-icon-btn:hover,
+.control-button:hover {
+  transform: translateY(-1px);
+}
+
+.explorer-filter-bar {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.m3-chips-group {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+
+.m3-chip {
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+.video-counter {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.m3-drop-zone {
+  border-color: rgba(208, 188, 255, .28);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(128, 92, 190, .12), transparent 68%),
+    var(--m3-surface-container);
+}
+
+.m3-drop-zone:focus-within {
+  border-color: var(--aura-focus);
+  box-shadow: var(--aura-focus-ring);
+}
+
+.m3-fab-btn {
+  min-height: 44px;
+  padding-inline: 20px;
+}
+
+.folder-group {
+  border-color: var(--aura-border-soft);
+}
+
+.folder-head {
+  min-height: 54px;
+}
+
+.videos-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: clamp(10px, 1.25vw, 16px);
+}
+
+.video-poster-card {
+  min-width: 0;
+  border-color: var(--aura-border-soft);
+  box-shadow: var(--aura-elevation-1);
+}
+
+.video-poster-card:focus-visible {
+  border-color: var(--aura-focus);
+  outline-offset: 2px;
+}
+
+.poster-title {
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+.poster-meta {
+  min-width: 0;
+}
+
+.explorer-empty-state {
+  max-width: 620px;
+  margin-inline: auto;
+}
+
+.m3-player-card {
+  border-color: rgba(230, 224, 233, .16);
+  box-shadow: var(--aura-elevation-2);
+}
+
+.timeline-slider {
+  min-height: 22px;
+  touch-action: pan-y;
+}
+
+.timeline-slider:focus-visible {
+  outline-offset: 5px;
+}
+
+.m3-range,
+.setting-range,
+#speedRange,
+#subtitleSize,
+#subtitlePosition {
+  accent-color: var(--m3-primary);
+}
+
+.time-readout {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.player-drawer-overlay,
+.subtitle-menu,
+.speed-menu,
+.player-context-menu,
+.player-keyboard-help {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.drawer-videos-list {
+  overscroll-behavior: contain;
+}
+
+:where(.subtitle-menu, .speed-menu, .player-context-menu, .player-keyboard-help) button {
+  min-height: 40px;
+}
+
+:where(.subtitle-menu, .speed-menu, .player-context-menu, .player-keyboard-help) :where(input, select) {
+  min-height: 38px;
+}
+
+.player-status,
+.player-osd {
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  color: #211a2d;
+  background: #d0bcff;
+}
+
+:where(*) {
+  scrollbar-color: #5c5368 transparent;
+}
+
+:where(*)::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:where(*)::-webkit-scrollbar-thumb {
+  background: #51495c;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+:where(*)::-webkit-scrollbar-thumb:hover {
+  background: #766b87;
+  background-clip: padding-box;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .video-poster-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .34);
+  }
+
+  .m3-chip:hover {
+    border-color: rgba(208, 188, 255, .48);
+  }
+}
+
+@media (max-width: 900px) {
+  .m3-top-bar {
+    align-items: stretch;
+  }
+
+  .search-field {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .explorer-filter-bar {
+    align-items: flex-start;
+  }
+
+  .videos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .m3-shell {
+    padding: 10px;
+  }
+
+  .m3-top-bar {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .top-bar-actions {
+    gap: 6px;
+  }
+
+  .m3-btn-filled-tonal {
+    min-height: 42px;
+    padding-inline: 12px;
+  }
+
+  .explorer-filter-bar {
+    gap: 8px;
+  }
+
+  .m3-chips-group {
+    width: 100%;
+  }
+
+  .video-counter {
+    padding-inline: 4px;
+  }
+
+  .m3-drop-zone {
+    padding: 30px 14px;
+    border-radius: 16px;
+  }
+
+  .videos-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .poster-title {
+    font-size: .76rem;
+  }
+
+  .m3-player-card {
+    border-radius: 12px;
+  }
+
+  .time-readout {
+    font-size: .78rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .videos-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .top-bar-title .headline-small {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :where(button, input, select, textarea, [tabindex]:not([tabindex="-1"]), .video-poster-card):focus-visible {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+
+  .m3-chip,
+  .video-poster-card,
+  .m3-drop-zone {
+    border: 1px solid CanvasText;
+  }
+}
