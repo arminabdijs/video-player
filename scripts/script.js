@@ -4,6 +4,7 @@ const explorerView = document.getElementById('explorerView');
 const playerWorkspace = document.getElementById('playerWorkspace');
 const foldersContainer = document.getElementById('foldersContainer');
 const videoCounter = document.getElementById('videoCounter');
+const librarySortSelect = document.getElementById('librarySort');
 const searchInput = document.getElementById('searchInput');
 const searchFieldBox = document.getElementById('searchFieldBox');
 const dropZone = document.getElementById('dropZone');
@@ -326,6 +327,14 @@ const SUB_REGEX = /\.(srt|vtt)$/i;
 const STORAGE_VOLUME = 'aura_volume';
 const STORAGE_SPEED = 'aura_speed';
 const STORAGE_ASPECT = 'aura_aspect_ratio';
+
+let librarySortMode = 'name-asc';
+try {
+  librarySortMode = window.AuraLibrarySort?.normalizeMode(localStorage.getItem('aura_library_sort')) || 'name-asc';
+} catch {
+  librarySortMode = 'name-asc';
+}
+if (librarySortSelect) librarySortSelect.value = librarySortMode;
 
 /* =========================================================
    STATE
@@ -2145,7 +2154,7 @@ function renderExplorer() {
   const fragment = document.createDocumentFragment();
 
   for (const group of library) {
-    const filteredVideos = group.videos.filter((item) => {
+    const matchedVideos = group.videos.filter((item) => {
       const matchSearch = (item.searchName || String(item.name || '').toLocaleLowerCase('fa')).includes(query);
 
       let matchFilter = true;
@@ -2158,6 +2167,9 @@ function renderExplorer() {
 
       return matchSearch && matchFilter;
     });
+    // Sort only the visible copy. The canonical playlist order stays untouched,
+    // so card activation, next/previous and random playback remain consistent.
+    const filteredVideos = window.AuraLibrarySort?.sortVideos(matchedVideos, librarySortMode) || matchedVideos;
 
     if (!filteredVideos.length) {
       continue;
@@ -4231,6 +4243,12 @@ filterSubbed?.addEventListener('click', (event) => {
 
 filterNoSub?.addEventListener('click', (event) => {
   setActiveFilter('nosub', event.currentTarget);
+});
+
+librarySortSelect?.addEventListener('change', () => {
+  librarySortMode = window.AuraLibrarySort?.normalizeMode(librarySortSelect.value) || 'name-asc';
+  storeValue('aura_library_sort', librarySortMode);
+  renderExplorer();
 });
 
 /* =========================================================
