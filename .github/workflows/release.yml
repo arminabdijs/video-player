@@ -20,6 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - name: Validate release tag version
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -29,11 +34,6 @@ jobs:
           if ($tagVersion -ne $packageVersion) {
             throw "Release tag version $tagVersion does not match package.json version $packageVersion."
           }
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
       - name: Install isolated UCRT64 toolchain and SDL2
         id: msys2
         uses: msys2/setup-msys2@v2
