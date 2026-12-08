@@ -35,6 +35,18 @@ else()
 endif()
 
 add_executable(aura-mpv-frame-host main.cpp)
+if (WIN32)
+  # This tiny probe intentionally has no static libmpv/SDL/OpenGL imports.
+  # It loads the bundled libmpv at runtime so codec checks cannot hang before main().
+  add_executable(aura-mpv-codec-probe codec-probe.cpp)
+  target_include_directories(aura-mpv-codec-probe PRIVATE "${MPV_INCLUDE_DIR}")
+  if (MINGW)
+    target_link_options(aura-mpv-codec-probe PRIVATE -static -static-libgcc -static-libstdc++)
+  endif()
+  set_target_properties(aura-mpv-codec-probe PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/dist"
+  )
+endif()
 target_link_libraries(aura-mpv-frame-host PRIVATE ${AURA_SDL_TARGET} OpenGL::GL)
 if (WIN32)
   target_include_directories(aura-mpv-frame-host PRIVATE "${MPV_INCLUDE_DIR}")
