@@ -24,7 +24,7 @@ test('Escape uses the centralized one-layer decision and never closes every pane
   assert.match(script, /dismissTopmostPlayerSurface\(\{ restoreFocus: true \}\)/);
   assert.match(script, /action\?\.type === 'pause'/);
   assert.match(script, /function pausePlaybackFromEscape\(\)/);
-  assert.match(script, /commandEmbeddedMpv\(\{ type: 'pause' \}\)/);
+  assert.match(script, /commandEmbeddedMpv\?\.\(\{ type: 'pause' \}\)/);
   assert.match(script, /video\.pause\(\)/);
   assert.doesNotMatch(script, /case 'escape':[\s\S]{0,240}closeSubtitleMenu\(\)[\s\S]{0,160}livePlaylistDrawer\.classList\.remove/);
 });
