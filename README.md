@@ -38,7 +38,7 @@ The installer contains the prepared native playback runtime. End users do not ne
 Download the amd64 `.deb` package and install it with APT:
 
 ```bash
-sudo apt install ./Aura-Player-2.5.31-Debian13-amd64.deb
+sudo apt install ./*.deb
 ```
 
 APT resolves the declared system dependencies. The release package is built and validated on Debian 13 x86-64. Compatibility with older Debian releases or unrelated distributions is not guaranteed by the DEB package.
@@ -54,8 +54,8 @@ sudo apt remove aura-material-video-player-pro
 Download the x86-64 AppImage, then run:
 
 ```bash
-chmod +x Aura-Player-2.5.31-linux-x86_64.AppImage
-./Aura-Player-2.5.31-linux-x86_64.AppImage
+chmod +x ./*.AppImage
+./*.AppImage
 ```
 
 The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`). If your desktop environment cannot mount the image, try:
