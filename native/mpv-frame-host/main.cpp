@@ -54,11 +54,89 @@
 #include <vector>
 
 #ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 #include <fcntl.h>
 #include <io.h>
+
+#define AURA_MPV_API_LIST(X) \
+  X(mpv_command) \
+  X(mpv_command_string) \
+  X(mpv_create) \
+  X(mpv_error_string) \
+  X(mpv_free) \
+  X(mpv_free_node_contents) \
+  X(mpv_get_property) \
+  X(mpv_get_property_string) \
+  X(mpv_initialize) \
+  X(mpv_render_context_create) \
+  X(mpv_render_context_free) \
+  X(mpv_render_context_render) \
+  X(mpv_render_context_set_update_callback) \
+  X(mpv_render_context_update) \
+  X(mpv_set_option_string) \
+  X(mpv_set_property_string) \
+  X(mpv_terminate_destroy) \
+  X(mpv_wait_event)
+#define AURA_DECLARE_MPV_API(name) decltype(&::name) g_##name = nullptr;
+AURA_MPV_API_LIST(AURA_DECLARE_MPV_API)
+#undef AURA_DECLARE_MPV_API
+#define mpv_command g_mpv_command
+#define mpv_command_string g_mpv_command_string
+#define mpv_create g_mpv_create
+#define mpv_error_string g_mpv_error_string
+#define mpv_free g_mpv_free
+#define mpv_free_node_contents g_mpv_free_node_contents
+#define mpv_get_property g_mpv_get_property
+#define mpv_get_property_string g_mpv_get_property_string
+#define mpv_initialize g_mpv_initialize
+#define mpv_render_context_create g_mpv_render_context_create
+#define mpv_render_context_free g_mpv_render_context_free
+#define mpv_render_context_render g_mpv_render_context_render
+#define mpv_render_context_set_update_callback g_mpv_render_context_set_update_callback
+#define mpv_render_context_update g_mpv_render_context_update
+#define mpv_set_option_string g_mpv_set_option_string
+#define mpv_set_property_string g_mpv_set_property_string
+#define mpv_terminate_destroy g_mpv_terminate_destroy
+#define mpv_wait_event g_mpv_wait_event
 #endif
 
 namespace {
+#ifdef _WIN32
+HMODULE g_mpvLibrary = nullptr;
+void codecProbeCheckpoint(const std::string &message);
+#endif
+
+#ifdef _WIN32
+void loadMpvRuntime() {
+  if (g_mpvLibrary) return;
+  std::array<wchar_t, 32768> executablePath{};
+  const DWORD length = GetModuleFileNameW(nullptr, executablePath.data(), static_cast<DWORD>(executablePath.size()));
+  if (length == 0 || length >= executablePath.size()) {
+    throw std::runtime_error("Could not resolve the Windows native host executable path.");
+  }
+  const std::wstring executable(executablePath.data(), length);
+  const auto separator = executable.find_last_of(L"\\/");
+  if (separator == std::wstring::npos) throw std::runtime_error("Could not resolve the native runtime directory.");
+  const std::wstring runtimeDirectory = executable.substr(0, separator);
+  const std::wstring libraryPath = runtimeDirectory + L"\\libmpv-2.dll";
+  codecProbeCheckpoint("[mpv-runtime] loading libmpv dynamically after main()");
+  if (!SetDllDirectoryW(runtimeDirectory.c_str())) {
+    throw std::runtime_error("SetDllDirectoryW failed: " + std::to_string(GetLastError()));
+  }
+  g_mpvLibrary = LoadLibraryW(libraryPath.c_str());
+  if (!g_mpvLibrary) {
+    throw std::runtime_error("LoadLibraryW(libmpv-2.dll) failed: " + std::to_string(GetLastError()));
+  }
+#define AURA_BIND_MPV_API(name) \
+  g_##name = reinterpret_cast<decltype(g_##name)>(GetProcAddress(g_mpvLibrary, #name)); \
+  if (!g_##name) throw std::runtime_error(std::string("Missing libmpv export ") + #name + ": " + std::to_string(GetLastError()));
+  AURA_MPV_API_LIST(AURA_BIND_MPV_API)
+#undef AURA_BIND_MPV_API
+  codecProbeCheckpoint("[mpv-runtime] libmpv loaded and all required exports resolved");
+}
+#endif
 constexpr std::uint32_t kFrameMagic = 0x41525541U; // "AURA" on little-endian hosts.
 constexpr std::uint32_t kMaxDimension = 8192;
 constexpr std::uint64_t kMaxFrameBytes = 256ULL * 1024ULL * 1024ULL;
@@ -813,6 +891,9 @@ int main(int argc, char **argv) {
 
   try {
     Options options = parseArguments(argc, argv);
+#ifdef _WIN32
+    loadMpvRuntime();
+#endif
     if (options.diagnoseCodecs || options.verifyRequiredCodecs) {
       codecProbeCheckpoint("[codec-probe] arguments parsed; starting codec inventory");
       return diagnoseCodecs(options.verifyRequiredCodecs);
