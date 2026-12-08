@@ -19,7 +19,8 @@
     const topmost = getTopmost(layers);
     if (topmost) return { type: 'dismiss-layer', layerId: topmost.id };
     if (isEditable) return { type: 'ignore' };
-    if (isFullscreen) return { type: 'exit-fullscreen' };
+    // Escape is intentionally a pause fallback when there is no transient surface.
+    // Fullscreen is a player state, not a dismissible window; F toggles it.
     return { type: 'pause' };
   }
 
