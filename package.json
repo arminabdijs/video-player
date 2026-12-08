@@ -212,7 +212,10 @@
       }
     },
     "beforePack": "scripts/electron-before-pack.cjs",
-    "afterPack": "scripts/electron-after-pack.cjs"
+    "afterPack": "scripts/electron-after-pack.cjs",
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
   },
   "homepage": "https://github.com/arminabdijs/video-player",
   "repository": {
