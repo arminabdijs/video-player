@@ -33,14 +33,14 @@ test('Escape pauses playback when no surface or fullscreen mode is open', () => 
   assert.deepEqual(OverlayManager.resolveEscapeAction({ layers: [] }), { type: 'pause' });
 });
 
-test('Escape exits fullscreen only after all transient surfaces are closed', () => {
+test('Escape pauses when no surface is open, including fullscreen mode', () => {
   const layers = [{ id: 'playlist', priority: 10, open: true, dismiss() {} }];
   assert.deepEqual(OverlayManager.resolveEscapeAction({ layers, isFullscreen: true }), {
     type: 'dismiss-layer',
     layerId: 'playlist',
   });
   assert.deepEqual(OverlayManager.resolveEscapeAction({ layers: [], isFullscreen: true }), {
-    type: 'exit-fullscreen',
+    type: 'pause',
   });
 });
 
