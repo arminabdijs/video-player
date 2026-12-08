@@ -56,7 +56,7 @@ chmod +x Aura-Player-*.AppImage
 ./Aura-Player-*.AppImage
 ```
 
-If your distribution does not provide the FUSE 2 compatibility library, install its package (for example, `fuse-libs` on Fedora). On compatible AppImage runtimes, the fallback is:
+The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`), avoiding the legacy FUSE 2 runtime dependency. If AppImage mounting is unavailable on your system, the fallback is:
 
 ```bash
 ./Aura-Player-*.AppImage --appimage-extract-and-run
