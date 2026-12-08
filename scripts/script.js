@@ -302,6 +302,10 @@ const drawerNowPlaying = document.getElementById('drawerNowPlaying');
 const drawerPlaybackLabel = document.getElementById('drawerPlaybackLabel');
 const drawerPlaybackName = document.getElementById('drawerPlaybackName');
 const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+const drawerSearchInput = document.getElementById('drawerSearchInput');
+const drawerSearchClearBtn = document.getElementById('drawerSearchClearBtn');
+const drawerResultCount = document.getElementById('drawerResultCount');
+const drawerSearchEmpty = document.getElementById('drawerSearchEmpty');
 
 const fabSelectFolder = document.getElementById('fabSelectFolder');
 
@@ -392,6 +396,7 @@ let scrubState = null;
 let playerContextMenu = null;
 let keyboardHelpPanel = null;
 let keyboardHelpReturnFocus = null;
+let drawerSearchQuery = '';
 let aspectRatioMode = 'contain';
 let searchRenderTimer = null;
 let lastProgressUiUpdateAt = 0;
@@ -2691,9 +2696,16 @@ function syncDrawerPlaybackState() {
 
 function renderLiveDrawer() {
   const currentItem = flatPlaylist[currentPlaylistIndex];
-  const playlist = currentFolderVideos;
+  const allPlaylist = currentFolderVideos;
+  drawerSearchQuery = drawerSearchInput?.value.trim().toLocaleLowerCase() || '';
+  const playlist = drawerSearchQuery
+    ? allPlaylist.filter((item) => `${item.name || ''} ${item.folderName || ''}`.toLocaleLowerCase().includes(drawerSearchQuery))
+    : allPlaylist;
 
   drawerFolderTitle.textContent = currentItem?.folderName || '';
+  drawerResultCount.textContent = `${playlist.length.toLocaleString('fa-IR')} از ${allPlaylist.length.toLocaleString('fa-IR')} ویدیو`;
+  drawerSearchClearBtn.hidden = !drawerSearchQuery;
+  drawerSearchEmpty.hidden = playlist.length > 0;
   drawerVideosList.replaceChildren();
 
   let renderedCount = 0;
@@ -2729,7 +2741,7 @@ function renderLiveDrawer() {
 
       const selectVideo = (event) => {
         event.stopPropagation();
-        if (Number.isInteger(globalIndex)) playIndex(globalIndex, playlist);
+        if (Number.isInteger(globalIndex)) playIndex(globalIndex, allPlaylist);
       };
 
       row.addEventListener('click', selectVideo);
@@ -4477,6 +4489,17 @@ closeDrawerBtn?.addEventListener('click', (event) => {
   event.stopPropagation();
   closePlaylistDrawer({ restoreFocus: true });
   showControls();
+});
+
+drawerSearchInput?.addEventListener('input', () => {
+  renderLiveDrawer();
+});
+
+drawerSearchClearBtn?.addEventListener('click', () => {
+  if (!drawerSearchInput) return;
+  drawerSearchInput.value = '';
+  renderLiveDrawer();
+  drawerSearchInput.focus({ preventScroll: true });
 });
 
 /* =========================================================
