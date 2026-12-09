@@ -24,6 +24,19 @@ test('fullscreen expands the complete player stage and its native Canvas to the 
   assert.match(script, /fullscreenBtn\.setAttribute\('aria-pressed', String\(active\)\)/);
 });
 
+test('fullscreen always forces edge-to-edge cover and restores the saved mode on exit', () => {
+  const script = read('scripts/script.js');
+  const css = read('css/style.css');
+
+  assert.match(script, /function isPlayerFullscreen\(\)[\s\S]*?document\.fullscreenElement === playerStage/);
+  assert.match(script, /function getEffectiveAspectRatioMode\(\)[\s\S]*?mode\.value === 'cover'/);
+  assert.match(script, /video\.style\.setProperty\('object-fit', mode\.value, 'important'\)/);
+  assert.match(script, /const effectiveMode = getEffectiveAspectRatioMode\(\)/);
+  assert.match(script, /function syncFullscreenUI\(\)[\s\S]*?updateAspectRatioUI\(\)[\s\S]*?requestNativeOutputResize\(\)/);
+  assert.match(script, /if \(isPlayerFullscreen\(\)\) \{[\s\S]*?پرکردن قاب در تمام‌صفحه/);
+  assert.match(css, /:fullscreen > #video[\s\S]*?object-fit:\s*cover\s*!important/);
+});
+
 test('contain, cover and fill use measured Canvas geometry in native MPV playback', () => {
   const script = read('scripts/script.js');
   const helper = read('scripts/native-video-fit.js');
