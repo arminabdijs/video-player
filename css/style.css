@@ -1762,7 +1762,7 @@ svg.pause-icon {
 .m3-player-card:fullscreen,
 .m3-player-card:-webkit-full-screen,
 .m3-player-card.is-fullscreen {
-  width: 100vw;
+  width: auto;
   height: 100vh;
   max-width: none;
   max-height: none;
@@ -4212,7 +4212,7 @@ body {
 .m3-player-card:fullscreen,
 .m3-player-card:-webkit-full-screen,
 .m3-player-card.is-fullscreen {
-  width: 100vw;
+  width: auto;
   height: 100dvh;
   max-width: none;
   max-height: none;
@@ -7417,9 +7417,9 @@ html.aura-extreme-playback {
   position: fixed !important;
   inset: 0 !important;
   z-index: 2147483000 !important;
-  width: 100vw !important;
+  width: auto !important;
   height: 100dvh !important;
-  min-width: 100vw !important;
+  min-width: 0 !important;
   min-height: 100dvh !important;
   max-width: none !important;
   max-height: none !important;
