@@ -26,9 +26,9 @@ The website never constructs a download URL from package.json, a Git tag, a work
 The Pages workflow refreshes the catalogue when:
 - website or release-index source changes on main;
 - a release is published manually;
-- the desktop release workflow completes successfully after a v* tag push.
+- the desktop release workflow dispatches pages.yml after all release assets have been published successfully.
 
-The workflow_run trigger is important: releases created by the desktop workflow use GITHUB_TOKEN, and GitHub does not start a second workflow from that token-created release event.
+The explicit workflow_dispatch call is intentional: GitHub suppresses most downstream workflow triggers caused by GITHUB_TOKEN, but workflow_dispatch is a documented exception. The release workflow has only the additional actions: write permission needed to start the Pages workflow; the Pages job itself uses a read-only token to fetch public release metadata.
 
 ## Local preview
 
