@@ -186,7 +186,6 @@ function bindDownload(linkId, fileId, sizeId, asset) {
     // navigate away from the product website or open the GitHub release page.
     link.href = asset.downloadUrl;
     link.target = "auraDownloadFrame";
-    link.rel = "noopener noreferrer";
     link.referrerPolicy = "no-referrer";
     link.removeAttribute("aria-disabled");
     link.removeAttribute("download");
@@ -197,7 +196,6 @@ function bindDownload(linkId, fileId, sizeId, asset) {
   } else {
     link.href = "#downloads";
     link.removeAttribute("target");
-    link.removeAttribute("rel");
     link.removeAttribute("referrerpolicy");
     link.removeAttribute("data-file-name");
     link.setAttribute("aria-disabled", "true");
@@ -263,14 +261,12 @@ function renderSelectedRelease() {
   if (checksumAsset) {
     checksumLink.href = checksumAsset.downloadUrl;
     checksumLink.target = "auraDownloadFrame";
-    checksumLink.rel = "noopener noreferrer";
     checksumLink.referrerPolicy = "no-referrer";
     checksumLink.removeAttribute("aria-disabled");
     checksumLink.removeAttribute("download");
   } else {
     checksumLink.href = "#downloads";
     checksumLink.removeAttribute("target");
-    checksumLink.removeAttribute("rel");
     checksumLink.removeAttribute("referrerpolicy");
     checksumLink.setAttribute("aria-disabled", "true");
     checksumLink.removeAttribute("download");
