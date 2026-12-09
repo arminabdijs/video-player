@@ -227,7 +227,6 @@
         <div class="empty-release" id="emptyRelease" hidden>
           <span class="empty-release__symbol" aria-hidden="true">◷</span>
           <div><strong data-i18n="noReleaseTitle">No public installer is available yet.</strong><p data-i18n="noReleaseText">This page only lists packages attached to a published GitHub Release. It never turns a source-code version or a CI artifact into a fake download.</p></div>
-          <a href="https://github.com/arminabdijs/video-player/releases" target="_blank" rel="noopener noreferrer" data-i18n="releaseArchive">Release archive ↗</a>
         </div>
 
         <div class="history-section" id="historySection" hidden>
@@ -318,6 +317,14 @@
     <div class="container footer-bottom"><span>© <span id="year"></span> AURA PLAYER</span><span data-i18n="footerBuilt">Built for focused playback.</span><span class="footer-owner">ARMIN ABDI</span></div>
   </footer>
 
+  <iframe
+    id="auraDownloadFrame"
+    name="auraDownloadFrame"
+    class="download-frame"
+    title="Aura Player file download"
+    aria-hidden="true"
+    tabindex="-1"
+  ></iframe>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
