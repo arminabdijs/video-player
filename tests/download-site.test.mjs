@@ -91,3 +91,14 @@ test("installer buttons download through an offscreen frame without navigating a
   assert.doesNotMatch(emptyState, /href=/, "the no-release message must not redirect visitors to a GitHub page");
   assert.doesNotMatch(app, /actions\\/workflows\\//, "installer controls must never link to GitHub Actions");
 });
+
+test("main branch builds publish a versioned release only when that version is not already public", () => {
+  const workflow = readFileSync(resolve(".github/workflows/release.yml"), "utf8");
+
+  assert.match(workflow, /branches:\\s*[\\r\\n]+\\s+- main/);
+  assert.match(workflow, /name: Check whether this version needs a public release/);
+  assert.match(workflow, /releases\\/tags\\/\\$\\{tag_name\\}/);
+  assert.match(workflow, /needs\\.release-check\\.outputs\\.should_publish/);
+  assert.match(workflow, /target_commitish:\\s*\\$\\{\\{ github\\.sha \\}\\}/);
+  assert.match(workflow, /gh workflow run pages\\.yml/);
+});
