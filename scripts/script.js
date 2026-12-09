@@ -4072,6 +4072,13 @@ async function toggleFullscreen() {
 
 function syncFullscreenUI() {
   const active = document.fullscreenElement === playerStage;
+
+  // A persistent root scrollbar gutter can remain visible as a narrow black
+  // strip beside the fullscreen surface on Linux/Chromium. Lock both scrolling
+  // roots while fullscreen is active; restore normal page scrolling on exit.
+  document.documentElement.classList.toggle('aura-player-fullscreen', active);
+  document.body?.classList.toggle('aura-player-fullscreen', active);
+
   playerStage.classList.toggle('is-fullscreen', active);
   if (active) {
     playerStage.classList.remove('is-picture-in-picture');
