@@ -7446,6 +7446,13 @@ html.aura-extreme-playback {
   max-height: none;
 }
 
+.m3-player-card:fullscreen > #video,
+.m3-player-card:-webkit-full-screen > #video,
+.m3-player-card.is-fullscreen > #video {
+  object-fit: cover !important;
+  object-position: center center !important;
+}
+
 .m3-player-card:fullscreen > #nativeVideoCanvas,
 .m3-player-card:-webkit-full-screen > #nativeVideoCanvas,
 .m3-player-card.is-fullscreen > #nativeVideoCanvas {

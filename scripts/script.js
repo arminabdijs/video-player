@@ -635,6 +635,22 @@ function getAspectRatioMode() {
   return ASPECT_RATIO_MODES.find((mode) => mode.value === aspectRatioMode) || ASPECT_RATIO_MODES[0];
 }
 
+function isPlayerFullscreen() {
+  return Boolean(playerStage && (
+    document.fullscreenElement === playerStage ||
+    document.webkitFullscreenElement === playerStage ||
+    playerStage.classList.contains('is-fullscreen')
+  ));
+}
+
+function getEffectiveAspectRatioMode() {
+  // Fullscreen is an edge-to-edge viewing surface: always crop to cover it.
+  // The user's selected windowed mode is preserved and restored on exit.
+  return isPlayerFullscreen()
+    ? ASPECT_RATIO_MODES.find((mode) => mode.value === 'cover')
+    : getAspectRatioMode();
+}
+
 try {
   const savedAspectMode = localStorage.getItem(STORAGE_ASPECT);
   if (ASPECT_RATIO_MODES.some((mode) => mode.value === savedAspectMode)) {
@@ -658,19 +674,20 @@ function updateNativeVideoCanvasFit() {
   if (!Number.isFinite(containerWidth) || !Number.isFinite(containerHeight) ||
       containerWidth <= 0 || containerHeight <= 0) return;
 
+  const effectiveMode = getEffectiveAspectRatioMode();
   const fit = window.auraNativeVideoFit?.computeFitRect(
     canvas.width,
     canvas.height,
     containerWidth,
     containerHeight,
-    aspectRatioMode,
+    effectiveMode.value,
   );
   if (!fit) return;
 
   const signature = [
     canvas.width, canvas.height,
     containerWidth.toFixed(3), containerHeight.toFixed(3),
-    aspectRatioMode,
+    effectiveMode.value,
   ].join(':');
   if (signature === lastNativeCanvasFitSignature) return;
 
@@ -679,16 +696,20 @@ function updateNativeVideoCanvasFit() {
   // the actual Canvas element so the native libmpv frame follows the same
   // contain/cover/fill geometry as the browser video element.
   const css = {
+    position: 'absolute',
     left: `${fit.left.toFixed(3)}px`,
     top: `${fit.top.toFixed(3)}px`,
     right: 'auto',
     bottom: 'auto',
     width: `${fit.width.toFixed(3)}px`,
     height: `${fit.height.toFixed(3)}px`,
+    minWidth: '0',
+    minHeight: '0',
     maxWidth: 'none',
     maxHeight: 'none',
     objectFit: 'fill',
     objectPosition: 'center center',
+    transform: 'none',
   };
   for (const [property, value] of Object.entries(css)) {
     const cssProperty = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -698,19 +719,27 @@ function updateNativeVideoCanvasFit() {
 }
 
 function updateAspectRatioUI() {
-  const mode = getAspectRatioMode();
-  // The native renderer is a Canvas, not an HTMLVideoElement. Apply exactly
-  // the same fit mode to both render surfaces so contain/cover/fill work for
-  // every container and codec handled by libmpv as well as browser playback.
-  video.style.objectFit = mode.value;
+  const fullscreenLocked = isPlayerFullscreen();
+  const mode = getEffectiveAspectRatioMode();
+
+  // Chromium video needs object-fit; the native Canvas receives the equivalent
+  // measured rectangle. In fullscreen, both paths are forced to Cover so the
+  // viewport cannot expose unused bars around the video.
+  video.style.setProperty('object-fit', mode.value, 'important');
+  video.style.setProperty('object-position', 'center center', 'important');
   updateNativeVideoCanvasFit();
   playerStage.dataset.aspectMode = mode.value;
 
   if (aspectModeLabel) aspectModeLabel.textContent = mode.short;
   if (aspectBtn) {
+    aspectBtn.disabled = fullscreenLocked;
     aspectBtn.dataset.mode = mode.value;
-    aspectBtn.title = `حالت نمایش: ${mode.label} — ${mode.description} (A)`;
-    aspectBtn.setAttribute('aria-label', `تغییر حالت نمایش تصویر؛ حالت فعلی: ${mode.label}`);
+    aspectBtn.title = fullscreenLocked
+      ? 'در تمام‌صفحه، پرکردن قاب برای حذف حاشیه‌ها فعال است.'
+      : `حالت نمایش: ${mode.label} — ${mode.description} (A)`;
+    aspectBtn.setAttribute('aria-label', fullscreenLocked
+      ? 'حالت پرکردن قاب در تمام‌صفحه فعال و ثابت است'
+      : `تغییر حالت نمایش تصویر؛ حالت فعلی: ${mode.label}`);
     aspectBtn.setAttribute('aria-pressed', String(mode.value !== 'contain'));
     aspectBtn.classList.toggle('is-active', mode.value !== 'contain');
   }
@@ -718,6 +747,10 @@ function updateAspectRatioUI() {
 }
 
 function cycleAspectRatio() {
+  if (isPlayerFullscreen()) {
+    showPlayerOSD('حالت نمایش تصویر', 'پرکردن قاب در تمام‌صفحه');
+    return;
+  }
   const index = ASPECT_RATIO_MODES.findIndex((mode) => mode.value === aspectRatioMode);
   aspectRatioMode = ASPECT_RATIO_MODES[(index + 1) % ASPECT_RATIO_MODES.length].value;
   storeValue(STORAGE_ASPECT, aspectRatioMode);
@@ -4051,6 +4084,8 @@ function syncFullscreenUI() {
     fullscreenBtn.title = active ? 'خروج از تمام‌صفحه (F)' : 'تمام‌صفحه (F)';
   }
   repositionOpenPlayerOverlays();
+  updateAspectRatioUI();
+  requestNativeOutputResize();
   showControls();
 }
 
