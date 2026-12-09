@@ -60,12 +60,21 @@ test('unknown modes safely fall back to contain', () => {
 
 
 
+
 test('fullscreen player fills the available viewport without 100vw scrollbar overflow', () => {
   const stylesheet = readFileSync(resolve(__dirname, '../css/style.css'), 'utf8');
+  const fullscreenBlocks = [...stylesheet.matchAll(/\.m3-player-card:fullscreen,[\s\S]*?\n\}/g)]
+    .map(match => match[0]);
+  const fixedFullscreen = [...fullscreenBlocks].reverse()
+    .find(block => block.includes('position: fixed !important;'));
 
+  assert.ok(fixedFullscreen, 'fixed fullscreen player CSS must exist');
   assert.doesNotMatch(stylesheet, /(?:min-)?width:\s*100vw\b/i,
     'fullscreen must not use 100vw, which includes classic scrollbar width');
-  assert.match(stylesheet,
-    /\.m3-player-card:fullscreen[\s\S]{0,1500}position:\s*fixed !important;[\s\S]{0,300}inset:\s*0 !important;[\s\S]{0,250}width:\s*auto !important;[\s\S]{0,100}min-width:\s*0 !important;/i,
-    'the fixed fullscreen stage must stretch between viewport insets without a 100vw minimum');
+  assert.match(fixedFullscreen, /inset:\s*0 !important;/,
+    'the fullscreen stage must stretch to all viewport edges');
+  assert.match(fixedFullscreen, /width:\s*auto !important;/,
+    'the stage width must be derived from its left and right insets');
+  assert.match(fixedFullscreen, /min-width:\s*0 !important;/,
+    'the stage must be allowed to shrink to the actual viewport width');
 });
