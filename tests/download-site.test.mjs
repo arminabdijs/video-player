@@ -78,17 +78,17 @@ test("returns a valid empty index when no release has been published", () => {
   assert.deepEqual(index.preReleases, []);
 });
 
-test("installer buttons download through an offscreen frame without navigating away", () => {
+test("installer buttons use direct GitHub asset URLs without a hidden iframe", () => {
   const html = readFileSync(resolve("website/index.html"), "utf8");
   const app = readFileSync(resolve("website/app.js"), "utf8");
   const emptyStart = html.indexOf('<div class="empty-release"');
   const emptyEnd = html.indexOf("</div>", emptyStart);
   const emptyState = emptyStart >= 0 && emptyEnd >= 0 ? html.slice(emptyStart, emptyEnd + 6) : "";
 
-  assert.ok(html.includes('name="auraDownloadFrame"'));
+  assert.equal(html.includes('name="auraDownloadFrame"'), false, "downloads must not depend on a hidden iframe");
   assert.ok(app.includes("link.href = asset.downloadUrl"));
-  assert.ok(app.includes('link.target = "auraDownloadFrame"'));
-  assert.ok(app.includes('checksumLink.target = "auraDownloadFrame"'));
+  assert.equal(app.includes('link.target = "auraDownloadFrame"'), false);
+  assert.equal(app.includes('checksumLink.target = "auraDownloadFrame"'), false);
   assert.ok(app.includes("downloadStarting"));
   assert.equal(emptyState.includes("href="), false, "the no-release message must not redirect visitors to a GitHub page");
   assert.equal(app.includes("actions/workflows/"), false, "installer controls must never link to GitHub Actions");
