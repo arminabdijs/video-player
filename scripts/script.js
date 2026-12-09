@@ -4072,6 +4072,13 @@ async function toggleFullscreen() {
 
 function syncFullscreenUI() {
   const active = document.fullscreenElement === playerStage;
+
+  // A persistent document scrollbar can reserve a narrow strip at the right
+  // edge even while the player is in the fullscreen top layer. Remove the
+  // root scroll gutter only for the lifetime of player fullscreen; normal
+  // page scrolling is restored automatically when fullscreen exits.
+  document.documentElement.classList.toggle('aura-player-fullscreen', active);
+  document.body?.classList.toggle('aura-player-fullscreen', active);
   playerStage.classList.toggle('is-fullscreen', active);
   if (active) {
     playerStage.classList.remove('is-picture-in-picture');

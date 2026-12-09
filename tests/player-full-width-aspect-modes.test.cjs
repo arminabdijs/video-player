@@ -228,8 +228,9 @@ test('native Canvas fit is recalculated when frames, mode or the player viewport
 });
 
 
-test('fullscreen player fills the viewport without a 100vw scrollbar overflow gap', () => {
+test('fullscreen removes the document scrollbar gutter instead of leaving a black strip beside the player', () => {
   const stylesheet = read('css/style.css');
+  const script = read('scripts/script.js');
   const fullscreenBlocks = [...stylesheet.matchAll(/\.m3-player-card:fullscreen,[\s\S]*?\n\}/g)]
     .map(match => match[0]);
   const fixedFullscreen = [...fullscreenBlocks].reverse()
@@ -240,4 +241,8 @@ test('fullscreen player fills the viewport without a 100vw scrollbar overflow ga
   assert.match(fixedFullscreen, /inset:\s*0 !important;/);
   assert.match(fixedFullscreen, /width:\s*auto !important;/);
   assert.match(fixedFullscreen, /min-width:\s*0 !important;/);
+  assert.match(script, /document\.documentElement\.classList\.toggle\('aura-player-fullscreen', active\)/);
+  assert.match(script, /document\.body\?\.classList\.toggle\('aura-player-fullscreen', active\)/);
+  assert.match(stylesheet, /html\.aura-player-fullscreen,[\s\S]*?overflow:\s*hidden\s*!important/);
+  assert.match(stylesheet, /html\.aura-player-fullscreen::-webkit-scrollbar[\s\S]*?width:\s*0\s*!important/);
 });
