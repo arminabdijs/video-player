@@ -7562,3 +7562,21 @@ html.aura-video-active .seek-tooltip {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+
+/* Hide the document scrollbar gutter while the player owns the fullscreen
+   viewport. This prevents a persistent 8–10px black strip on the right edge
+   without using 100vw (which can overflow when classic scrollbars are present). */
+html.aura-player-fullscreen,
+body.aura-player-fullscreen {
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+  overscroll-behavior: none;
+}
+
+html.aura-player-fullscreen::-webkit-scrollbar,
+body.aura-player-fullscreen::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
