@@ -2,8 +2,9 @@ const translations = {
   en: {
     skip: "Skip to content", topLine: "A desktop media player for Windows and Linux", topCta: "Get Aura Player",
     menu: "Open menu", navFeatures: "Features", navDownloads: "Downloads", navSetup: "Setup", navFaq: "FAQ", sourceCode: "Source code",
-    heroEyebrow: "YOUR MEDIA. YOUR FLOW.", heroTitleOne: "A better space", heroTitleTwo: "for every frame.",
-    heroLead: "A desktop media player built around native libmpv playback, a useful local library and controls that stay out of your way.",
+    pageTitle: "Aura Player Download | Windows & Linux Video Player", pageDescription: "Download Aura Player for Windows 10/11 and Linux. Native libmpv video playback, playlists, subtitles and picture-in-picture. Get the latest release.", ogTitle: "Aura Player Download | Windows & Linux Video Player", ogDescription: "Get Aura Player for Windows and Linux. Native libmpv playback, local media library, subtitle controls and picture-in-picture.",
+    heroEyebrow: "YOUR MEDIA. YOUR FLOW.", heroTitleOne: "A desktop video player", heroTitleTwo: "made for every frame.",
+    heroLead: "Download Aura Player for Windows 10/11 and Linux. Enjoy native libmpv video playback, local playlists, subtitle controls and picture-in-picture in a focused desktop app.",
     heroDownload: "Download Aura Player", exploreFeatures: "Explore features", heroFootnote: "Windows x64 · Debian 13 · Linux x64",
     heroBottom: "MADE FOR THE MOMENT YOU PRESS PLAY",
     downloadEyebrow: "READY WHEN YOU ARE", downloadTitle: "Get the right build.",
@@ -57,8 +58,9 @@ const translations = {
   fa: {
     skip: "رفتن به محتوای اصلی", topLine: "پخش‌کننده دسکتاپ برای ویندوز و لینوکس", topCta: "دریافت Aura Player",
     menu: "باز کردن منو", navFeatures: "امکانات", navDownloads: "دریافت", navSetup: "نصب", navFaq: "پرسش‌ها", sourceCode: "کد منبع",
-    heroEyebrow: "رسانهٔ تو، جریان کار تو", heroTitleOne: "فضایی بهتر", heroTitleTwo: "برای هر فریم.",
-    heroLead: "یک پخش‌کننده دسکتاپ با موتور بومی libmpv، کتابخانهٔ رسانهٔ محلی و کنترل‌هایی که مزاحم تماشای تو نمی‌شوند.",
+    pageTitle: "دانلود Aura Player | پخش‌کننده ویدئو برای ویندوز و لینوکس", pageDescription: "دانلود Aura Player برای ویندوز ۱۰ و ۱۱ و لینوکس؛ پخش بومی libmpv، فهرست پخش، زیرنویس و تصویر در تصویر.", ogTitle: "دانلود Aura Player برای ویندوز و لینوکس", ogDescription: "دریافت Aura Player با موتور پخش بومی libmpv، کتابخانه رسانه، کنترل زیرنویس و تصویر در تصویر.",
+    heroEyebrow: "رسانهٔ تو، جریان کار تو", heroTitleOne: "پخش‌کننده ویدئوی دسکتاپ", heroTitleTwo: "برای هر فریم.",
+    heroLead: "Aura Player را برای ویندوز ۱۰ و ۱۱ و لینوکس دریافت کن؛ با پخش بومی libmpv، فهرست پخش محلی، کنترل زیرنویس و قابلیت تصویر در تصویر.",
     heroDownload: "دریافت Aura Player", exploreFeatures: "مشاهده امکانات", heroFootnote: "ویندوز ۶۴ بیت · دبیان ۱۳ · لینوکس ۶۴ بیت",
     heroBottom: "برای لحظه‌ای که دکمهٔ پخش را می‌زنی",
     downloadEyebrow: "هر وقت آماده‌ای", downloadTitle: "نسخهٔ درست را دریافت کن.",
@@ -128,6 +130,19 @@ function setLanguage(language) {
   document.documentElement.lang = state.language;
   document.documentElement.dir = rtl ? "rtl" : "ltr";
   document.body.classList.toggle("is-rtl", rtl);
+
+  const localized = translations[state.language];
+  document.title = localized.pageTitle;
+  const description = document.querySelector('meta[name="description"]');
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  const ogDescription = document.querySelector('meta[property="og:description"]');
+  const twitterTitle = document.querySelector('meta[name="twitter:title"]');
+  const twitterDescription = document.querySelector('meta[name="twitter:description"]');
+  if (description) description.content = localized.pageDescription;
+  if (ogTitle) ogTitle.content = localized.ogTitle;
+  if (ogDescription) ogDescription.content = localized.ogDescription;
+  if (twitterTitle) twitterTitle.content = localized.ogTitle;
+  if (twitterDescription) twitterDescription.content = localized.ogDescription;
 
   for (const element of document.querySelectorAll("[data-i18n]")) {
     const key = element.dataset.i18n;
