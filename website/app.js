@@ -52,7 +52,7 @@ const translations = {
     closingKicker: "YOUR NEXT WATCH STARTS HERE", closingTitleOne: "Press play.", closingTitleTwo: "Stay in the moment.",
     closingButton: "Choose your download", footerLine: "A focused desktop media player for Windows and Linux.",
     footerSource: "Source code", footerIssues: "Report an issue", footerDownloads: "Downloads", footerBuilt: "Built for focused playback.",
-    releaseSelected: "Selected", preview: "PREVIEW", downloaded: "downloads", unknownSize: "Size unavailable"
+    releaseSelected: "Selected", preview: "PREVIEW", downloaded: "downloads", unknownSize: "Size unavailable", downloadStarting: "Starting your download… Aura Player stays open."
   },
   fa: {
     skip: "رفتن به محتوای اصلی", topLine: "پخش‌کننده دسکتاپ برای ویندوز و لینوکس", topCta: "دریافت Aura Player",
@@ -107,7 +107,7 @@ const translations = {
     closingKicker: "تماشای بعدی از اینجا شروع می‌شود", closingTitleOne: "پخش را بزن.", closingTitleTwo: "در لحظه بمان.",
     closingButton: "انتخاب فایل دانلود", footerLine: "پخش‌کننده‌ای متمرکز برای ویندوز و لینوکس.",
     footerSource: "کد منبع", footerIssues: "گزارش مشکل", footerDownloads: "دریافت", footerBuilt: "برای پخش متمرکز ساخته شده.",
-    releaseSelected: "انتخاب‌شده", preview: "آزمایشی", downloaded: "بار دریافت", unknownSize: "اندازه نامشخص"
+    releaseSelected: "انتخاب‌شده", preview: "آزمایشی", downloaded: "بار دریافت", unknownSize: "اندازه نامشخص", downloadStarting: "دانلود مستقیم در حال شروع است؛ صفحهٔ Aura Player باز می‌ماند."
   }
 };
 
@@ -182,14 +182,24 @@ function bindDownload(linkId, fileId, sizeId, asset) {
   const size = document.getElementById(sizeId);
 
   if (asset && typeof asset.downloadUrl === "string" && asset.downloadUrl.startsWith("https://github.com/arminabdijs/video-player/releases/download/")) {
+    // Target a hidden, named iframe so the attachment download does not
+    // navigate away from the product website or open the GitHub release page.
     link.href = asset.downloadUrl;
+    link.target = "auraDownloadFrame";
+    link.rel = "noopener noreferrer";
+    link.referrerPolicy = "no-referrer";
     link.removeAttribute("aria-disabled");
-    link.setAttribute("download", "");
+    link.removeAttribute("download");
     link.title = asset.name;
+    link.dataset.fileName = asset.name;
     file.textContent = asset.name;
     size.textContent = `${formatSize(asset.size)} · ${asset.downloadCount.toLocaleString()} ${translations[state.language].downloaded}`;
   } else {
     link.href = "#downloads";
+    link.removeAttribute("target");
+    link.removeAttribute("rel");
+    link.removeAttribute("referrerpolicy");
+    link.removeAttribute("data-file-name");
     link.setAttribute("aria-disabled", "true");
     link.removeAttribute("download");
     link.removeAttribute("title");
@@ -252,10 +262,16 @@ function renderSelectedRelease() {
   const checksumLink = $("#checksumDownload");
   if (checksumAsset) {
     checksumLink.href = checksumAsset.downloadUrl;
+    checksumLink.target = "auraDownloadFrame";
+    checksumLink.rel = "noopener noreferrer";
+    checksumLink.referrerPolicy = "no-referrer";
     checksumLink.removeAttribute("aria-disabled");
-    checksumLink.setAttribute("download", "");
+    checksumLink.removeAttribute("download");
   } else {
     checksumLink.href = "#downloads";
+    checksumLink.removeAttribute("target");
+    checksumLink.removeAttribute("rel");
+    checksumLink.removeAttribute("referrerpolicy");
     checksumLink.setAttribute("aria-disabled", "true");
     checksumLink.removeAttribute("download");
   }
@@ -408,13 +424,13 @@ function setupControls() {
     button.addEventListener("click", () => copyText(button.dataset.copy));
   }
 
-  $("#checksumDownload").addEventListener("click", event => {
-    if ($("#checksumDownload").getAttribute("aria-disabled") === "true") event.preventDefault();
-  });
-
-document.querySelectorAll(".button--download").forEach(link => {
+  document.querySelectorAll(".button--download, #checksumDownload").forEach(link => {
     link.addEventListener("click", event => {
-      if (link.getAttribute("aria-disabled") === "true") event.preventDefault();
+      if (link.getAttribute("aria-disabled") === "true" || link.target !== "auraDownloadFrame") {
+        event.preventDefault();
+        return;
+      }
+      showToast(translations[state.language].downloadStarting);
     });
   });
 }
