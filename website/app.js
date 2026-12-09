@@ -185,6 +185,9 @@ function bindDownload(linkId, fileId, sizeId, asset) {
     // Navigate directly to GitHub's release asset URL. GitHub responds with
     // an attachment redirect, allowing the browser to start the file download
     // without an intermediate release page or a hidden-iframe download.
+    link.href = asset.downloadUrl;
+    link.referrerPolicy = "no-referrer";
+    link.removeAttribute("target");
     link.removeAttribute("aria-disabled");
     link.removeAttribute("download");
     link.title = asset.name;
