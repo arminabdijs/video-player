@@ -14,7 +14,7 @@ function normalizeAsset(asset, tagName, repository) {
   const match = ALLOWED_ASSETS.find(([, pattern]) => pattern.test(asset.name));
   if (!match) return null;
 
-  const prefix = \`https://github.com/\${repository}/releases/download/\${encodeURIComponent(tagName)}/\`;
+  const prefix = `https://github.com/${repository}/releases/download/${encodeURIComponent(tagName)}/`;
   if (!isSafeGitHubUrl(asset.browser_download_url, prefix)) return null;
 
   const [type] = match;
@@ -29,7 +29,7 @@ function normalizeAsset(asset, tagName, repository) {
 
 function normalizeRelease(release, repository) {
   if (!release || release.draft === true || typeof release.tag_name !== "string") return null;
-  const pagePrefix = \`https://github.com/\${repository}/releases/tag/\`;
+  const pagePrefix = `https://github.com/${repository}/releases/tag/`;
   if (!isSafeGitHubUrl(release.html_url, pagePrefix)) return null;
 
   const assets = (Array.isArray(release.assets) ? release.assets : [])
