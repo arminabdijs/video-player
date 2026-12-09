@@ -97,7 +97,8 @@ test("installer buttons download through an offscreen frame without navigating a
 test("main branch builds publish a versioned release only when that version is not already public", () => {
   const workflow = readFileSync(resolve(".github/workflows/release.yml"), "utf8");
 
-  assert.ok(workflow.includes("branches:"));\n  assert.ok(workflow.includes("- main"));
+  assert.ok(workflow.includes("branches:"));
+  assert.ok(workflow.includes("- main"));
   assert.ok(workflow.includes("name: Check whether this version needs a public release"));
   assert.ok(workflow.includes("releases/tags/${tag_name}"));
   assert.ok(workflow.includes("needs.release-check.outputs.should_publish"));
