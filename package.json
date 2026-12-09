@@ -1,7 +1,7 @@
 {
   "name": "aura-material-video-player-pro",
   "productName": "Aura Player",
-  "version": "2.5.32",
+  "version": "2.5.33",
   "private": true,
   "description": "Aura Player Linux AppImage/DEB and Windows x64 NSIS setup installers with bundled native libmpv runtime",
   "main": "desktop/main.cjs",
@@ -150,7 +150,7 @@
       "perMachine": true,
       "allowElevation": true,
       "shortcutName": "Aura Player",
-      "uninstallDisplayName": "Aura Player 2.5.32",
+      "uninstallDisplayName": "Aura Player 2.5.33",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },
