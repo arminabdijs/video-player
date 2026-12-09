@@ -207,7 +207,8 @@ test('JavaScript and CSS cache keys track the current UI version', () => {
 test('native Canvas fit is recalculated when frames, mode or the player viewport change', () => {
   const script = read('scripts/script.js');
   assert.match(script, /nativeFrameRenderer\.draw\(source, frame\.width, frame\.height\);\s*updateNativeVideoCanvasFit\(\)/);
-  assert.match(script, /new ResizeObserver\(\(\) => \{\s*updateNativeVideoCanvasFit\(\);\s*requestNativeOutputResize\(\)/);
+  assert.match(script, /new ResizeObserver\(requestNativeOutputResize\)/);
+  assert.match(script, /function requestNativeOutputResize\(\)\s*\{\s*updateNativeVideoCanvasFit\(\)/);
   assert.match(script, /function updateAspectRatioUI\(\)[\s\S]*?updateNativeVideoCanvasFit\(\)/);
   assert.match(script, /const STORAGE_ASPECT = 'aura_aspect_ratio_v2'/);
   assert.match(script, /let aspectRatioMode = 'cover'/);
