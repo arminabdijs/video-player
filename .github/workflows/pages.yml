@@ -9,6 +9,12 @@ on:
       - "scripts/update-website-releases.mjs"
       - "tests/download-site.test.mjs"
       - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "website/**"
+      - "scripts/update-website-releases.mjs"
+      - "tests/download-site.test.mjs"
+      - ".github/workflows/pages.yml"
   release:
     types:
       - published
@@ -27,24 +33,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Validate site and prepare Pages artifact
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        startsWith(github.event.workflow_run.head_branch, 'v')
-      )
+  validate:
+    name: Validate website and release catalogue
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: write
     steps:
-      - name: Check out the site source
+      - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: \${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -53,6 +51,40 @@ jobs:
 
       - name: Test release-index normalization
         run: node --test tests/download-site.test.mjs
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check website/app.js
+          node --check website/lib/release-index.mjs
+          node --check scripts/update-website-releases.mjs
+
+  build:
+    name: Prepare production Pages artifact
+    needs: validate
+    if: >-
+      github.event_name != 'pull_request' &&
+      (
+        github.event_name != 'workflow_run' ||
+        (
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          startsWith(github.event.workflow_run.head_branch, 'v')
+        )
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Check out production website source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Generate the release index from published GitHub Releases
         env:
@@ -73,6 +105,7 @@ jobs:
   deploy:
     name: Deploy production website
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
