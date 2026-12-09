@@ -226,3 +226,18 @@ test('native Canvas fit is recalculated when frames, mode or the player viewport
   assert.match(script, /const STORAGE_ASPECT = 'aura_aspect_ratio_v2'/);
   assert.match(script, /let aspectRatioMode = 'cover'/);
 });
+
+
+test('fullscreen player fills the viewport without a 100vw scrollbar overflow gap', () => {
+  const stylesheet = read('css/style.css');
+  const fullscreenBlocks = [...stylesheet.matchAll(/\.m3-player-card:fullscreen,[\s\S]*?\n\}/g)]
+    .map(match => match[0]);
+  const fixedFullscreen = [...fullscreenBlocks].reverse()
+    .find(block => block.includes('position: fixed !important;'));
+
+  assert.ok(fixedFullscreen, 'fixed fullscreen player rule must exist');
+  assert.doesNotMatch(fixedFullscreen, /(?:min-)?width:\s*100vw\b/i);
+  assert.match(fixedFullscreen, /inset:\s*0 !important;/);
+  assert.match(fixedFullscreen, /width:\s*auto !important;/);
+  assert.match(fixedFullscreen, /min-width:\s*0 !important;/);
+});
