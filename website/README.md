@@ -46,6 +46,12 @@ GITHUB_REPOSITORY=arminabdijs/video-player GITHUB_TOKEN=YOUR_TOKEN node scripts/
 
 Do not commit a personal access token or a generated catalogue containing private draft information.
 
+## One-time GitHub Pages setup
+
+Before the first production deployment, open the repository's **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Save the setting. The repository currently has Pages disabled, and the official configure-pages action cannot create the Pages site with the default GITHUB_TOKEN; do not put a personal token into this public repository.
+
+After that one-time setting, the Pages workflow handles validation, release metadata generation and deployment automatically.
+
 ## Published URL
 
 After the Pages workflow succeeds, the project site is:
