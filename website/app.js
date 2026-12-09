@@ -182,11 +182,9 @@ function bindDownload(linkId, fileId, sizeId, asset) {
   const size = document.getElementById(sizeId);
 
   if (asset && typeof asset.downloadUrl === "string" && asset.downloadUrl.startsWith("https://github.com/arminabdijs/video-player/releases/download/")) {
-    // Target a hidden, named iframe so the attachment download does not
-    // navigate away from the product website or open the GitHub release page.
-    link.href = asset.downloadUrl;
-    link.target = "auraDownloadFrame";
-    link.referrerPolicy = "no-referrer";
+    // Navigate directly to GitHub's release asset URL. GitHub responds with
+    // an attachment redirect, allowing the browser to start the file download
+    // without an intermediate release page or a hidden-iframe download.
     link.removeAttribute("aria-disabled");
     link.removeAttribute("download");
     link.title = asset.name;
@@ -260,7 +258,6 @@ function renderSelectedRelease() {
   const checksumLink = $("#checksumDownload");
   if (checksumAsset) {
     checksumLink.href = checksumAsset.downloadUrl;
-    checksumLink.target = "auraDownloadFrame";
     checksumLink.referrerPolicy = "no-referrer";
     checksumLink.removeAttribute("aria-disabled");
     checksumLink.removeAttribute("download");
@@ -422,7 +419,7 @@ function setupControls() {
 
   document.querySelectorAll(".button--download, #checksumDownload").forEach(link => {
     link.addEventListener("click", event => {
-      if (link.getAttribute("aria-disabled") === "true" || link.target !== "auraDownloadFrame") {
+      if (link.getAttribute("aria-disabled") === "true") {
         event.preventDefault();
         return;
       }
