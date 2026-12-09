@@ -230,6 +230,7 @@ test('native Canvas fit is recalculated when frames, mode or the player viewport
 
 test('fullscreen removes the document scrollbar gutter instead of leaving a black strip beside the player', () => {
   const stylesheet = read('css/style.css');
+  const uxStylesheet = read('css/ux-polish.css');
   const script = read('scripts/script.js');
   const fullscreenBlocks = [...stylesheet.matchAll(/\.m3-player-card:fullscreen,[\s\S]*?\n\}/g)]
     .map(match => match[0]);
@@ -245,4 +246,8 @@ test('fullscreen removes the document scrollbar gutter instead of leaving a blac
   assert.match(script, /document\.body\?\.classList\.toggle\('aura-player-fullscreen', active\)/);
   assert.match(stylesheet, /html\.aura-player-fullscreen,[\s\S]*?overflow:\s*hidden\s*!important/);
   assert.match(stylesheet, /html\.aura-player-fullscreen::-webkit-scrollbar[\s\S]*?width:\s*0\s*!important/);
+  assert.match(uxStylesheet, /html\s*\{[^}]*scrollbar-gutter:\s*stable\s*;/s,
+    'the regression test must cover the real root rule that reserves the gutter');
+  assert.match(uxStylesheet, /html\.aura-player-fullscreen,[\s\S]*?scrollbar-gutter:\s*auto\s*!important/,
+    'fullscreen must override stable gutter reservation, not merely hide the scrollbar');
 });
