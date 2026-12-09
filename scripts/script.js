@@ -651,8 +651,10 @@ function updateNativeVideoCanvasFit() {
   if (!canvas || !playerStage || canvas.width < 1 || canvas.height < 1) return;
 
   const bounds = playerStage.getBoundingClientRect();
-  const containerWidth = Number(bounds.width);
-  const containerHeight = Number(bounds.height);
+  // clientWidth/clientHeight match the Canvas absolute-position containing box
+  // (the card's padding box) and exclude its border.
+  const containerWidth = Number(playerStage.clientWidth || bounds.width);
+  const containerHeight = Number(playerStage.clientHeight || bounds.height);
   if (!Number.isFinite(containerWidth) || !Number.isFinite(containerHeight) ||
       containerWidth <= 0 || containerHeight <= 0) return;
 
