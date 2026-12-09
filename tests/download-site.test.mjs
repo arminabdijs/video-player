@@ -113,3 +113,21 @@ test("public README directs users to the product download page instead of Action
   assert.equal(readme.includes("github.com/arminabdijs/video-player/actions/workflows/"), false);
   assert.equal(readme.includes("github.com/arminabdijs/video-player/releases"), false);
 });
+
+test("download page exposes focused SEO metadata, semantic headings and structured data", () => {
+  const html = readFileSync(resolve("website/index.html"), "utf8");
+  const app = readFileSync(resolve("website/app.js"), "utf8");
+  const seoCss = readFileSync(resolve("website/experience.css"), "utf8");
+
+  assert.match(html, /<title>Aura Player Download \| Windows &amp; Linux Video Player<\/title>/);
+  assert.match(html, /<meta name="description" content="Download Aura Player for Windows 10\/11 and Linux\./);
+  assert.match(html, /rel="canonical" href="https:\/\/arminabdijs\.github\.io\/video-player\//);
+  assert.match(html, /name="twitter:card" content="summary_large_image"/);
+  assert.match(html, /"@type": "SoftwareApplication"/);
+  assert.match(html, /"@type": "FAQPage"/);
+  assert.match(html, /id="download-heading"/);
+  assert.match(html, /<h1><span data-i18n="heroTitleOne">A desktop video player<\/span>/);
+  assert.match(app, /document\.title = localized\.pageTitle/);
+  assert.match(app, /meta\[name="description"\]/);
+  assert.match(seoCss, /prefers-reduced-motion: reduce/);
+});
