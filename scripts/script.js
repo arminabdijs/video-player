@@ -333,7 +333,7 @@ const SUB_REGEX = /\.(srt|vtt)$/i;
 
 const STORAGE_VOLUME = 'aura_volume';
 const STORAGE_SPEED = 'aura_speed';
-const STORAGE_ASPECT = 'aura_aspect_ratio';
+const STORAGE_ASPECT = 'aura_aspect_ratio_v2';
 
 let librarySortMode = 'name-asc';
 try {
@@ -402,7 +402,7 @@ let drawerResizePointerId = null;
 let drawerResizeStartX = 0;
 let drawerResizeStartWidth = 400;
 let drawerWidthPx = 400;
-let aspectRatioMode = 'contain';
+let aspectRatioMode = 'cover';
 let searchRenderTimer = null;
 let lastProgressUiUpdateAt = 0;
 let progressUpdateFrame = 0;
