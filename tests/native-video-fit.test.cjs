@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
 const { computeFitRect } = require('../scripts/native-video-fit.js');
 
 function close(actual, expected, message) {
@@ -54,4 +56,18 @@ test('unknown modes safely fall back to contain', () => {
     computeFitRect(1920, 1080, 1200, 900, 'unexpected'),
     computeFitRect(1920, 1080, 1200, 900, 'contain'),
   );
+});
+
+
+test('fullscreen player fills the available viewport without 100vw scrollbar overflow', () => {
+  const stylesheet = readFileSync(resolve(__dirname, '../css/style.css'), 'utf8');
+  const fullscreenRules = stylesheet.match(/\.m3-player-card(?::fullscreen|:-webkit-full-screen|\.is-fullscreen)[\\s\\S]{0,700}?\\{/g) || [];
+
+  assert.ok(fullscreenRules.length > 0, 'fullscreen player CSS rules must exist');
+  assert.doesNotMatch(stylesheet, /(?:min-)?width:\\s*100vw\\b/i,
+    'fullscreen must not use 100vw, which includes classic scrollbar width');
+  assert.match(stylesheet, /\.m3-player-card:fullscreen[\\s\\S]{0,700}width:\\s*auto\\s*!important/i,
+    'the fixed fullscreen stage should stretch between its left and right insets');
+  assert.match(stylesheet, /\.m3-player-card:fullscreen[\\s\\S]{0,850}min-width:\\s*0\\s*!important/i,
+    'the fullscreen stage must be allowed to shrink to the actual viewport width');
 });
