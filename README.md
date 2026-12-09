@@ -67,7 +67,7 @@ chmod +x "$APPIMAGE"
 The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`). If your desktop environment cannot mount the image, try:
 
 ```bash
-./Aura-Player-2.5.31-linux-x86_64.AppImage --appimage-extract-and-run
+./Aura-Player-2.5.33-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 The AppImage is intended for compatible x86-64 Linux systems. On Debian 13, the native DEB package is the preferred integrated installation.
@@ -137,7 +137,7 @@ sha256sum --check SHA256SUMS.txt
 In Windows PowerShell, verify an installer with:
 
 ```powershell
-Get-FileHash .\Aura-Player-Setup-2.5.31-x64.exe -Algorithm SHA256
+Get-FileHash .\Aura-Player-Setup-2.5.33-x64.exe -Algorithm SHA256
 ```
 
 Compare the computed hash with the matching entry in `SHA256SUMS.txt`.
@@ -197,8 +197,8 @@ A version tag matching `v*` starts the release pipeline:
 The version in `package.json` must match the tag. For this source version, the intended tag is:
 
 ```bash
-git tag v2.5.31
-git push origin v2.5.31
+git tag v2.5.33
+git push origin v2.5.33
 ```
 
 Do not create the tag until all release jobs pass on the final source commit.
