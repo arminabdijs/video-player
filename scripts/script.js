@@ -4983,10 +4983,9 @@ function requestNativeOutputResize() {
 }
 
 if (typeof ResizeObserver === 'function' && playerStage) {
-  const nativeStageResizeObserver = new ResizeObserver(() => {
-    updateNativeVideoCanvasFit();
-    requestNativeOutputResize();
-  });
+  // requestNativeOutputResize also recalculates the Canvas fit geometry,
+  // even when the native MPV output size itself does not need to change.
+  const nativeStageResizeObserver = new ResizeObserver(requestNativeOutputResize);
   nativeStageResizeObserver.observe(playerStage);
 }
 window.addEventListener('resize', requestNativeOutputResize, { passive: true });
