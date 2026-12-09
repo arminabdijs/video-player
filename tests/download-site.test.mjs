@@ -81,24 +81,26 @@ test("returns a valid empty index when no release has been published", () => {
 test("installer buttons download through an offscreen frame without navigating away", () => {
   const html = readFileSync(resolve("website/index.html"), "utf8");
   const app = readFileSync(resolve("website/app.js"), "utf8");
-  const emptyState = html.match(/<div class="empty-release"[\\s\\S]*?<\\/div>/)?.[0] || "";
+  const emptyStart = html.indexOf('<div class="empty-release"');
+  const emptyEnd = html.indexOf("</div>", emptyStart);
+  const emptyState = emptyStart >= 0 && emptyEnd >= 0 ? html.slice(emptyStart, emptyEnd + 6) : "";
 
-  assert.match(html, /name="auraDownloadFrame"/);
-  assert.match(app, /link\\.href = asset\\.downloadUrl/);
-  assert.match(app, /link\\.target = "auraDownloadFrame"/);
-  assert.match(app, /checksumLink\\.target = "auraDownloadFrame"/);
-  assert.match(app, /downloadStarting/);
-  assert.doesNotMatch(emptyState, /href=/, "the no-release message must not redirect visitors to a GitHub page");
-  assert.doesNotMatch(app, /actions\\/workflows\\//, "installer controls must never link to GitHub Actions");
+  assert.ok(html.includes('name="auraDownloadFrame"'));
+  assert.ok(app.includes("link.href = asset.downloadUrl"));
+  assert.ok(app.includes('link.target = "auraDownloadFrame"'));
+  assert.ok(app.includes('checksumLink.target = "auraDownloadFrame"'));
+  assert.ok(app.includes("downloadStarting"));
+  assert.equal(emptyState.includes("href="), false, "the no-release message must not redirect visitors to a GitHub page");
+  assert.equal(app.includes("actions/workflows/"), false, "installer controls must never link to GitHub Actions");
 });
 
 test("main branch builds publish a versioned release only when that version is not already public", () => {
   const workflow = readFileSync(resolve(".github/workflows/release.yml"), "utf8");
 
-  assert.match(workflow, /branches:\\s*[\\r\\n]+\\s+- main/);
-  assert.match(workflow, /name: Check whether this version needs a public release/);
-  assert.match(workflow, /releases\\/tags\\/\\$\\{tag_name\\}/);
-  assert.match(workflow, /needs\\.release-check\\.outputs\\.should_publish/);
-  assert.match(workflow, /target_commitish:\\s*\\$\\{\\{ github\\.sha \\}\\}/);
-  assert.match(workflow, /gh workflow run pages\\.yml/);
+  assert.ok(workflow.includes("branches:\\n      - main"));
+  assert.ok(workflow.includes("name: Check whether this version needs a public release"));
+  assert.ok(workflow.includes("releases/tags/${tag_name}"));
+  assert.ok(workflow.includes("needs.release-check.outputs.should_publish"));
+  assert.ok(workflow.includes("target_commitish: ${{ github.sha }}"));
+  assert.ok(workflow.includes("gh workflow run pages.yml"));
 });
