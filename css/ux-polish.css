@@ -751,3 +751,12 @@ button,
     transition: none !important;
   }
 }
+
+
+/* Fullscreen must release the stable scrollbar gutter declared on html above.
+   Hiding the scrollbar alone is not enough: stable reserves its width even
+   when overflow is locked, leaving a 15px black strip beside the video. */
+html.aura-player-fullscreen,
+body.aura-player-fullscreen {
+  scrollbar-gutter: auto !important;
+}
