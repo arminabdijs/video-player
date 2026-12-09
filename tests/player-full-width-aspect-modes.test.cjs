@@ -24,10 +24,19 @@ test('fullscreen expands the complete player stage and its native Canvas to the 
   assert.match(script, /fullscreenBtn\.setAttribute\('aria-pressed', String\(active\)\)/);
 });
 
-test('contain, cover and fill are applied to the native Canvas as well as HTML video', () => {
+test('contain, cover and fill use measured Canvas geometry in native MPV playback', () => {
   const script = read('scripts/script.js');
+  const helper = read('scripts/native-video-fit.js');
+  const html = read('index.html');
   assert.match(script, /video\.style\.objectFit\s*=\s*mode\.value/);
-  assert.match(script, /nativeVideoCanvas\.style\.objectFit\s*=\s*mode\.value/);
+  assert.match(script, /auraNativeVideoFit\?\.computeFitRect/);
+  assert.match(script, /canvas\.style\.setProperty\(cssProperty, value, 'important'\)/);
+  assert.match(script, /updateNativeVideoCanvasFit\(\)/);
+  assert.doesNotMatch(script, /nativeVideoCanvas\.style\.objectFit\s*=\s*mode\.value/);
+  assert.match(helper, /case 'cover'/);
+  assert.match(helper, /case 'fill'/);
+  assert.match(helper, /case 'contain'/);
+  assert.match(html, /native-video-fit\.js/);
   assert.match(script, /ASPECT_RATIO_MODES\s*=\s*\[[\s\S]*?value:\s*'contain'[\s\S]*?value:\s*'cover'[\s\S]*?value:\s*'fill'/);
 });
 
@@ -193,4 +202,14 @@ test('JavaScript and CSS cache keys track the current UI version', () => {
   const escapedVersion = version.replaceAll('.', '\\.');
   assert.match(html, new RegExp(`style\\.css\\?v=${escapedVersion}`));
   assert.match(html, new RegExp(`script\\.js\\?v=${escapedVersion}`));
+});
+
+test('native Canvas fit is recalculated when frames, mode or the player viewport change', () => {
+  const script = read('scripts/script.js');
+  assert.match(script, /nativeFrameRenderer\.draw\(source, frame\.width, frame\.height\);\s*updateNativeVideoCanvasFit\(\)/);
+  assert.match(script, /new ResizeObserver\(requestNativeOutputResize\)/);
+  assert.match(script, /function requestNativeOutputResize\(\)\s*\{\s*updateNativeVideoCanvasFit\(\)/);
+  assert.match(script, /function updateAspectRatioUI\(\)[\s\S]*?updateNativeVideoCanvasFit\(\)/);
+  assert.match(script, /const STORAGE_ASPECT = 'aura_aspect_ratio_v2'/);
+  assert.match(script, /let aspectRatioMode = 'cover'/);
 });

@@ -333,7 +333,7 @@ const SUB_REGEX = /\.(srt|vtt)$/i;
 
 const STORAGE_VOLUME = 'aura_volume';
 const STORAGE_SPEED = 'aura_speed';
-const STORAGE_ASPECT = 'aura_aspect_ratio';
+const STORAGE_ASPECT = 'aura_aspect_ratio_v2';
 
 let librarySortMode = 'name-asc';
 try {
@@ -402,7 +402,7 @@ let drawerResizePointerId = null;
 let drawerResizeStartX = 0;
 let drawerResizeStartWidth = 400;
 let drawerWidthPx = 400;
-let aspectRatioMode = 'contain';
+let aspectRatioMode = 'cover';
 let searchRenderTimer = null;
 let lastProgressUiUpdateAt = 0;
 let progressUpdateFrame = 0;
@@ -644,16 +644,66 @@ try {
   // Local storage may be blocked; use the default mode.
 }
 
+let lastNativeCanvasFitSignature = '';
+
+function updateNativeVideoCanvasFit() {
+  const canvas = nativeVideoCanvas;
+  if (!canvas || !playerStage || canvas.width < 1 || canvas.height < 1) return;
+
+  const bounds = playerStage.getBoundingClientRect();
+  // clientWidth/clientHeight match the Canvas absolute-position containing box
+  // (the card's padding box) and exclude its border.
+  const containerWidth = Number(playerStage.clientWidth || bounds.width);
+  const containerHeight = Number(playerStage.clientHeight || bounds.height);
+  if (!Number.isFinite(containerWidth) || !Number.isFinite(containerHeight) ||
+      containerWidth <= 0 || containerHeight <= 0) return;
+
+  const fit = window.auraNativeVideoFit?.computeFitRect(
+    canvas.width,
+    canvas.height,
+    containerWidth,
+    containerHeight,
+    aspectRatioMode,
+  );
+  if (!fit) return;
+
+  const signature = [
+    canvas.width, canvas.height,
+    containerWidth.toFixed(3), containerHeight.toFixed(3),
+    aspectRatioMode,
+  ].join(':');
+  if (signature === lastNativeCanvasFitSignature) return;
+
+  // A Canvas bitmap is not an HTMLVideoElement: object-fit alone does not
+  // reliably crop/letterbox the pixels in its backing store. Size and position
+  // the actual Canvas element so the native libmpv frame follows the same
+  // contain/cover/fill geometry as the browser video element.
+  const css = {
+    left: `${fit.left.toFixed(3)}px`,
+    top: `${fit.top.toFixed(3)}px`,
+    right: 'auto',
+    bottom: 'auto',
+    width: `${fit.width.toFixed(3)}px`,
+    height: `${fit.height.toFixed(3)}px`,
+    maxWidth: 'none',
+    maxHeight: 'none',
+    objectFit: 'fill',
+    objectPosition: 'center center',
+  };
+  for (const [property, value] of Object.entries(css)) {
+    const cssProperty = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    canvas.style.setProperty(cssProperty, value, 'important');
+  }
+  lastNativeCanvasFitSignature = signature;
+}
+
 function updateAspectRatioUI() {
   const mode = getAspectRatioMode();
   // The native renderer is a Canvas, not an HTMLVideoElement. Apply exactly
   // the same fit mode to both render surfaces so contain/cover/fill work for
   // every container and codec handled by libmpv as well as browser playback.
   video.style.objectFit = mode.value;
-  if (nativeVideoCanvas) {
-    nativeVideoCanvas.style.objectFit = mode.value;
-    nativeVideoCanvas.style.objectPosition = 'center center';
-  }
+  updateNativeVideoCanvasFit();
   playerStage.dataset.aspectMode = mode.value;
 
   if (aspectModeLabel) aspectModeLabel.textContent = mode.short;
@@ -4914,10 +4964,12 @@ function handleEmbeddedMpvState(message) {
 }
 
 function requestNativeOutputResize() {
+  updateNativeVideoCanvasFit();
   if (!nativeMpvActive || desktopPiPActive || nativeResizeRaf || typeof window.auraDesktop?.commandEmbeddedMpv !== 'function') return;
   nativeResizeRaf = window.requestAnimationFrame(() => {
     nativeResizeRaf = 0;
     if (!nativeMpvActive) return;
+    updateNativeVideoCanvasFit();
     const bounds = playerStage.getBoundingClientRect();
     const pixelRatio = Math.min(2, Math.max(1, Number(window.devicePixelRatio) || 1));
     const width = Math.max(480, Math.min(3840, Math.round(bounds.width * pixelRatio)));
@@ -4931,6 +4983,8 @@ function requestNativeOutputResize() {
 }
 
 if (typeof ResizeObserver === 'function' && playerStage) {
+  // requestNativeOutputResize also recalculates the Canvas fit geometry,
+  // even when the native MPV output size itself does not need to change.
   const nativeStageResizeObserver = new ResizeObserver(requestNativeOutputResize);
   nativeStageResizeObserver.observe(playerStage);
 }
@@ -4953,6 +5007,7 @@ if (window.auraDesktop?.isDesktop) {
     // fullscreen quad. This avoids the software Canvas2D putImageData raster
     // path on every native frame; Canvas2D remains a compatibility fallback.
     nativeFrameRenderer.draw(source, frame.width, frame.height);
+    updateNativeVideoCanvasFit();
     nativeMpvState.totalVideoFrames += 1;
   });
   window.auraDesktop.onEmbeddedMpvState(handleEmbeddedMpvState);
