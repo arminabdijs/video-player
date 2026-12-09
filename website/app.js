@@ -116,9 +116,10 @@ const state = { language: "en", releases: { stableReleases: [], preReleases: [] 
 
 function detectPlatform() {
   const ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|Macintosh|Mac OS X/i.test(ua)) return null;
   if (/Windows/i.test(ua)) return "windows";
   if (/Linux|X11/i.test(ua)) return "linux";
-  return "windows";
+  return null;
 }
 
 function setLanguage(language) {
