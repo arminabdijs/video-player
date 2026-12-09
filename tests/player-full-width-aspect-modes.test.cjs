@@ -41,7 +41,7 @@ test('contain, cover and fill use measured Canvas geometry in native MPV playbac
   const script = read('scripts/script.js');
   const helper = read('scripts/native-video-fit.js');
   const html = read('index.html');
-  assert.match(script, /video\.style\.objectFit\s*=\s*mode\.value/);
+  assert.match(script, /video\.style\.setProperty\('object-fit', mode\.value, 'important'\)/);
   assert.match(script, /auraNativeVideoFit\?\.computeFitRect/);
   assert.match(script, /canvas\.style\.setProperty\(cssProperty, value, 'important'\)/);
   assert.match(script, /updateNativeVideoCanvasFit\(\)/);
