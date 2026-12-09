@@ -24,10 +24,19 @@ test('fullscreen expands the complete player stage and its native Canvas to the 
   assert.match(script, /fullscreenBtn\.setAttribute\('aria-pressed', String\(active\)\)/);
 });
 
-test('contain, cover and fill are applied to the native Canvas as well as HTML video', () => {
+test('contain, cover and fill use measured Canvas geometry in native MPV playback', () => {
   const script = read('scripts/script.js');
+  const helper = read('scripts/native-video-fit.js');
+  const html = read('index.html');
   assert.match(script, /video\.style\.objectFit\s*=\s*mode\.value/);
-  assert.match(script, /nativeVideoCanvas\.style\.objectFit\s*=\s*mode\.value/);
+  assert.match(script, /auraNativeVideoFit\?\.computeFitRect/);
+  assert.match(script, /canvas\.style\.setProperty\(cssProperty, value, 'important'\)/);
+  assert.match(script, /updateNativeVideoCanvasFit\(\)/);
+  assert.match(script, /nativeVideoCanvas\.style\.objectFit\s*=\s*mode\.value/ , 'native Canvas must not rely on object-fit');
+  assert.match(helper, /case 'cover'/);
+  assert.match(helper, /case 'fill'/);
+  assert.match(helper, /case 'contain'/);
+  assert.match(html, /native-video-fit\.js/);
   assert.match(script, /ASPECT_RATIO_MODES\s*=\s*\[[\s\S]*?value:\s*'contain'[\s\S]*?value:\s*'cover'[\s\S]*?value:\s*'fill'/);
 });
 
