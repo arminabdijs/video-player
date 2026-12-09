@@ -2,17 +2,15 @@
 
 A desktop media player for **Windows 10/11** and **Linux**, built with Electron and a native **libmpv** playback engine.
 
-[![Windows installer CI](https://github.com/arminabdijs/video-player/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/desktop-release.yml)
-[![Debian package CI](https://github.com/arminabdijs/video-player/actions/workflows/debian-deb.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/debian-deb.yml)
-[![Release pipeline](https://github.com/arminabdijs/video-player/actions/workflows/release.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/release.yml)
-
-**[Download the latest release](https://github.com/arminabdijs/video-player/releases/latest)** · [All releases](https://github.com/arminabdijs/video-player/releases) · [Report a bug](https://github.com/arminabdijs/video-player/issues/new)
+**[Download Aura Player](https://arminabdijs.github.io/video-player/)** · [Report a bug](https://github.com/arminabdijs/video-player/issues/new)
 
 ---
 
 ## Downloads
 
-Use the GitHub Releases page to download the installer that matches your system. Public release assets are published after all platform build and packaging checks pass.
+Use the **[official Aura Player download page](https://arminabdijs.github.io/video-player/)** to choose the right package and download it directly in the browser.
+
+The website reads its release catalogue from published GitHub Releases. It displays the latest stable version, previous versions, package sizes, publication dates and SHA-256 files. Download buttons link directly to the actual published asset; visitors are not sent to the GitHub Releases listing to find an installer.
 
 | Operating system | Package | Architecture |
 |---|---|---|
@@ -20,13 +18,13 @@ Use the GitHub Releases page to download the installer that matches your system.
 | Debian 13 (Trixie) | Debian package `.deb` | amd64 |
 | Compatible Linux distributions | Portable `.AppImage` | x86-64 |
 
-Open [the latest release](https://github.com/arminabdijs/video-player/releases/latest) and choose the matching file. CI artifacts are development/test outputs; use versioned GitHub Releases for normal installation.
+Only assets attached to a published, non-draft GitHub Release appear as downloads. CI artifacts are development/test outputs and are not offered as normal installers. If a release has no public package yet, the download page marks that package as unavailable rather than generating a guessed link.
 
 ## Installation
 
 ### Windows 10/11
 
-1. Download the Windows x64 setup file from the latest release.
+1. Open the [official download page](https://arminabdijs.github.io/video-player/) and download the Windows x64 setup file.
 2. Run the installer.
 3. Choose an installation directory and complete setup.
 4. Launch Aura Player from the Start menu or desktop shortcut.
@@ -35,7 +33,7 @@ The installer contains the prepared native playback runtime. End users do not ne
 
 ### Debian 13 (Trixie)
 
-Download the amd64 `.deb` package and install it with APT:
+Download the amd64 `.deb` package from the [official download page](https://arminabdijs.github.io/video-player/) and install it with APT:
 
 ```bash
 DEB="$(find . -maxdepth 1 -type f -name '*.deb' -print -quit)"
@@ -53,7 +51,7 @@ sudo apt remove aura-material-video-player-pro
 
 ### Linux AppImage
 
-Download the x86-64 AppImage, then run:
+Download the x86-64 AppImage from the [official download page](https://arminabdijs.github.io/video-player/), then run:
 
 ```bash
 APPIMAGE="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
@@ -65,7 +63,7 @@ chmod +x "$APPIMAGE"
 The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`). If your desktop environment cannot mount the image, try:
 
 ```bash
-./Aura-Player-2.5.31-linux-x86_64.AppImage --appimage-extract-and-run
+./Aura-Player-2.5.33-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 The AppImage is intended for compatible x86-64 Linux systems. On Debian 13, the native DEB package is the preferred integrated installation.
@@ -135,7 +133,7 @@ sha256sum --check SHA256SUMS.txt
 In Windows PowerShell, verify an installer with:
 
 ```powershell
-Get-FileHash .\Aura-Player-Setup-2.5.31-x64.exe -Algorithm SHA256
+Get-FileHash .\Aura-Player-Setup-2.5.33-x64.exe -Algorithm SHA256
 ```
 
 Compare the computed hash with the matching entry in `SHA256SUMS.txt`.
@@ -195,8 +193,8 @@ A version tag matching `v*` starts the release pipeline:
 The version in `package.json` must match the tag. For this source version, the intended tag is:
 
 ```bash
-git tag v2.5.31
-git push origin v2.5.31
+git tag v2.5.33
+git push origin v2.5.33
 ```
 
 Do not create the tag until all release jobs pass on the final source commit.
@@ -209,6 +207,26 @@ Do not create the tag until all release jobs pass on the final source commit.
 - `css/` — design system and accessibility/UX refinements.
 - `tests/` — automated functional and regression tests.
 - `assets/` — application icons and artwork.
+
+
+## Download website
+
+The standalone product website lives in `website/`; it does not replace or modify the Electron renderer at the repository root. GitHub Pages deploys the contents of that folder through `.github/workflows/pages.yml`.
+
+The page URL after the first successful deployment is:
+
+https://arminabdijs.github.io/video-player/
+
+**One-time setup:** open repository **Settings → Pages**, then set **Build and deployment → Source** to **GitHub Actions**. The repository currently has Pages disabled. The workflow deliberately does not attempt to enable it with `GITHUB_TOKEN`, because GitHub's official setup action requires a separate privileged token for that operation. Do not store a personal access token in the repository.
+
+After that setting is saved and this change is merged, the Pages workflow deploys the site. It builds a static release catalogue from the GitHub Releases API using its short-lived workflow token. The visitor's browser reads the generated `website/data/releases.json` file and does not call the GitHub API directly. Only published assets with verified repository download URLs are rendered as downloadable files.
+
+For website development, serve the website folder rather than the repository root:
+
+```bash
+npx serve website
+```
+
 
 ## Troubleshooting
 

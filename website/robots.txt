@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://arminabdijs.github.io/video-player/sitemap.xml
