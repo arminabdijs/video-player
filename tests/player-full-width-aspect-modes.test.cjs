@@ -241,3 +241,15 @@ test('fullscreen player fills the viewport without a 100vw scrollbar overflow ga
   assert.match(fixedFullscreen, /width:\s*auto !important;/);
   assert.match(fixedFullscreen, /min-width:\s*0 !important;/);
 });
+
+
+test('fullscreen removes the document scrollbar gutter that can leave a black strip at the right edge', () => {
+  const css = read('css/style.css');
+  const script = read('scripts/script.js');
+
+  assert.match(script, /document\.documentElement\.classList\.toggle\('aura-player-fullscreen', active\)/);
+  assert.match(script, /document\.body\?\.classList\.toggle\('aura-player-fullscreen', active\)/);
+  assert.match(css, /html\.aura-player-fullscreen,[\s\S]*?overflow:\s*hidden\s*!important/);
+  assert.match(css, /html\.aura-player-fullscreen::-webkit-scrollbar,[\s\S]*?width:\s*0\s*!important/);
+  assert.match(css, /scrollbar-width:\s*none\s*!important/);
+});
