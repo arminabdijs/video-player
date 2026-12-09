@@ -238,6 +238,17 @@ button { color: inherit; }
 .footer-bottom { min-height: 44px; display: flex; align-items: center; gap: 20px; border-top: 1px solid var(--line); color: #747985; font: 8px var(--mono); letter-spacing: .1em; }
 .footer-bottom > span:nth-child(2) { margin-inline-start: auto; }
 .footer-owner { color: var(--accent); }
+.download-frame {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .toast { position: fixed; z-index: 40; right: 22px; bottom: 22px; max-width: min(360px, calc(100% - 44px)); padding: 11px 15px; transform: translateY(12px); border: 1px solid rgba(214,243,106,.3); border-radius: 6px; background: #20241a; color: #e5edcf; font-size: 11px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .toast.is-visible { transform: translateY(0); opacity: 1; }
 
