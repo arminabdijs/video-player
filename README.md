@@ -2,11 +2,7 @@
 
 A desktop media player for **Windows 10/11** and **Linux**, built with Electron and a native **libmpv** playback engine.
 
-[![Windows installer CI](https://github.com/arminabdijs/video-player/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/desktop-release.yml)
-[![Debian package CI](https://github.com/arminabdijs/video-player/actions/workflows/debian-deb.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/debian-deb.yml)
-[![Release pipeline](https://github.com/arminabdijs/video-player/actions/workflows/release.yml/badge.svg)](https://github.com/arminabdijs/video-player/actions/workflows/release.yml)
-
-**[Download Aura Player](https://arminabdijs.github.io/video-player/)** · [All releases](https://github.com/arminabdijs/video-player/releases) · [Report a bug](https://github.com/arminabdijs/video-player/issues/new)
+**[Download Aura Player](https://arminabdijs.github.io/video-player/)** · [Report a bug](https://github.com/arminabdijs/video-player/issues/new)
 
 ---
 
