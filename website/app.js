@@ -9,7 +9,7 @@ const translations = {
     downloadEyebrow: "READY WHEN YOU ARE", downloadTitle: "Get the right build.",
     downloadIntro: "Choose your platform. The buttons below point straight to the published installer — not to a release listing.",
     checkingRelease: "Checking published releases…", loadingOption: "Loading releases…", versionLabel: "Version", publishedLabel: "PUBLISHED",
-    noReleaseState: "No published release yet", releaseReady: "Latest stable release: {version}", releaseReadyFallback: "Published release available",
+    noReleaseState: "No published release yet", noVersions: "No published versions", releaseReady: "Latest stable release: {version}", releaseReadyFallback: "Published release available",
     loadError: "Release information could not be loaded", refreshing: "Refreshing release data…",
     windowsBadge: "WINDOWS 10 / 11", windowsTitle: "Windows installer",
     windowsDescription: "A guided setup for 64-bit Windows. Choose where Aura Player is installed and launch it from the Start menu.",
@@ -64,7 +64,7 @@ const translations = {
     downloadEyebrow: "هر وقت آماده‌ای", downloadTitle: "نسخهٔ درست را دریافت کن.",
     downloadIntro: "سیستم‌عاملت را انتخاب کن. دکمه‌ها مستقیماً فایل نصب منتشرشده را دریافت می‌کنند، نه صفحهٔ انتشار گیت‌هاب را.",
     checkingRelease: "در حال بررسی نسخه‌های منتشرشده…", loadingOption: "در حال دریافت فهرست نسخه‌ها…", versionLabel: "نسخه", publishedLabel: "تاریخ انتشار",
-    noReleaseState: "هنوز نسخهٔ عمومی منتشر نشده", releaseReady: "آخرین نسخهٔ پایدار: {version}", releaseReadyFallback: "نسخهٔ منتشرشده در دسترس است",
+    noReleaseState: "هنوز نسخهٔ عمومی منتشر نشده", noVersions: "نسخهٔ منتشرشده‌ای وجود ندارد", releaseReady: "آخرین نسخهٔ پایدار: {version}", releaseReadyFallback: "نسخهٔ منتشرشده در دسترس است",
     loadError: "اطلاعات نسخه بارگذاری نشد", refreshing: "در حال تازه‌سازی اطلاعات نسخه…",
     windowsBadge: "ویندوز ۱۰ / ۱۱", windowsTitle: "نصب‌کننده ویندوز",
     windowsDescription: "نصب‌کنندهٔ مرحله‌ای برای ویندوز ۶۴ بیتی. مسیر نصب را انتخاب کن و برنامه را از منوی Start اجرا کن.",
@@ -112,7 +112,7 @@ const translations = {
 };
 
 const $ = selector => document.querySelector(selector);
-const state = { language: "en", releases: [], selectedTag: null, platform: detectPlatform(), toastTimeout: null };
+const state = { language: "en", releases: { stableReleases: [], preReleases: [] }, selectedTag: null, platform: detectPlatform(), toastTimeout: null, loadError: false };
 
 function detectPlatform() {
   const ua = navigator.userAgent || "";
@@ -318,7 +318,7 @@ function populateReleaseSelect() {
     }
     select.value = state.selectedTag;
   } else {
-    select.add(new Option(translations[state.language].loadingOption, ""));
+    select.add(new Option(translations[state.language].noVersions, ""));
   }
 }
 
@@ -407,11 +407,11 @@ function setupControls() {
     button.addEventListener("click", () => copyText(button.dataset.copy));
   }
 
-  for (const link of document.querySelectorAll('a[aria-disabled="true"]')) {
-    link.addEventListener("click", event => event.preventDefault());
-  }
+  $("#checksumDownload").addEventListener("click", event => {
+    if ($("#checksumDownload").getAttribute("aria-disabled") === "true") event.preventDefault();
+  });
 
-  document.querySelectorAll(".button--download").forEach(link => {
+document.querySelectorAll(".button--download").forEach(link => {
     link.addEventListener("click", event => {
       if (link.getAttribute("aria-disabled") === "true") event.preventDefault();
     });
