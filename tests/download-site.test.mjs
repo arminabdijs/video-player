@@ -105,3 +105,11 @@ test("main branch builds publish a versioned release only when that version is n
   assert.ok(workflow.includes("target_commitish: ${{ github.sha }}"));
   assert.ok(workflow.includes("gh workflow run pages.yml"));
 });
+
+test("public README directs users to the product download page instead of Actions or the Releases index", () => {
+  const readme = readFileSync(resolve("README.md"), "utf8");
+
+  assert.ok(readme.includes("https://arminabdijs.github.io/video-player/"));
+  assert.equal(readme.includes("github.com/arminabdijs/video-player/actions/workflows/"), false);
+  assert.equal(readme.includes("github.com/arminabdijs/video-player/releases"), false);
+});
