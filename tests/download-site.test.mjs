@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createReleaseIndex } from "../website/lib/release-index.mjs";
 
 const repository = "arminabdijs/video-player";
@@ -74,4 +76,18 @@ test("returns a valid empty index when no release has been published", () => {
   const index = createReleaseIndex([], { repository, generatedAt: "2026-12-09T00:00:00Z" });
   assert.deepEqual(index.stableReleases, []);
   assert.deepEqual(index.preReleases, []);
+});
+
+test("installer buttons download through an offscreen frame without navigating away", () => {
+  const html = readFileSync(resolve("website/index.html"), "utf8");
+  const app = readFileSync(resolve("website/app.js"), "utf8");
+  const emptyState = html.match(/<div class="empty-release"[\\s\\S]*?<\\/div>/)?.[0] || "";
+
+  assert.match(html, /name="auraDownloadFrame"/);
+  assert.match(app, /link\\.href = asset\\.downloadUrl/);
+  assert.match(app, /link\\.target = "auraDownloadFrame"/);
+  assert.match(app, /checksumLink\\.target = "auraDownloadFrame"/);
+  assert.match(app, /downloadStarting/);
+  assert.doesNotMatch(emptyState, /href=/, "the no-release message must not redirect visitors to a GitHub page");
+  assert.doesNotMatch(app, /actions\\/workflows\\//, "installer controls must never link to GitHub Actions");
 });
