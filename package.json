@@ -150,7 +150,7 @@
       "perMachine": true,
       "allowElevation": true,
       "shortcutName": "Aura Player",
-      "uninstallDisplayName": "Aura Player 2.5.34",
+      "uninstallDisplayName": "Aura Player 2.5.35",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false
     },
