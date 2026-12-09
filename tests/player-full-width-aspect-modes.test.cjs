@@ -32,7 +32,7 @@ test('contain, cover and fill use measured Canvas geometry in native MPV playbac
   assert.match(script, /auraNativeVideoFit\?\.computeFitRect/);
   assert.match(script, /canvas\.style\.setProperty\(cssProperty, value, 'important'\)/);
   assert.match(script, /updateNativeVideoCanvasFit\(\)/);
-  assert.match(script, /nativeVideoCanvas\.style\.objectFit\s*=\s*mode\.value/ , 'native Canvas must not rely on object-fit');
+  assert.doesNotMatch(script, /nativeVideoCanvas\.style\.objectFit\s*=\s*mode\.value/);
   assert.match(helper, /case 'cover'/);
   assert.match(helper, /case 'fill'/);
   assert.match(helper, /case 'contain'/);
@@ -202,4 +202,13 @@ test('JavaScript and CSS cache keys track the current UI version', () => {
   const escapedVersion = version.replaceAll('.', '\\.');
   assert.match(html, new RegExp(`style\\.css\\?v=${escapedVersion}`));
   assert.match(html, new RegExp(`script\\.js\\?v=${escapedVersion}`));
+});
+
+test('native Canvas fit is recalculated when frames, mode or the player viewport change', () => {
+  const script = read('scripts/script.js');
+  assert.match(script, /nativeFrameRenderer\.draw\(source, frame\.width, frame\.height\);\s*updateNativeVideoCanvasFit\(\)/);
+  assert.match(script, /new ResizeObserver\(\(\) => \{\s*updateNativeVideoCanvasFit\(\);\s*requestNativeOutputResize\(\)/);
+  assert.match(script, /function updateAspectRatioUI\(\)[\s\S]*?updateNativeVideoCanvasFit\(\)/);
+  assert.match(script, /const STORAGE_ASPECT = 'aura_aspect_ratio_v2'/);
+  assert.match(script, /let aspectRatioMode = 'cover'/);
 });
