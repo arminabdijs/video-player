@@ -11,13 +11,13 @@ function release(overrides = {}) {
     draft: false,
     prerelease: false,
     published_at: "2026-12-08T10:00:00Z",
-    html_url: \`https://github.com/\${repository}/releases/tag/v2.5.31\`,
+    html_url: `https://github.com/${repository}/releases/tag/v2.5.31`,
     body: "Release notes",
     assets: [
-      { name: "Aura-Player-Setup-2.5.31-x64.exe", size: 1200, download_count: 7, browser_download_url: \`https://github.com/\${repository}/releases/download/v2.5.31/Aura-Player-Setup-2.5.31-x64.exe\` },
-      { name: "Aura-Player-2.5.31-amd64.deb", size: 2400, download_count: 5, browser_download_url: \`https://github.com/\${repository}/releases/download/v2.5.31/Aura-Player-2.5.31-amd64.deb\` },
-      { name: "Aura-Player-2.5.31-linux-x86_64.AppImage", size: 3600, download_count: 4, browser_download_url: \`https://github.com/\${repository}/releases/download/v2.5.31/Aura-Player-2.5.31-linux-x86_64.AppImage\` },
-      { name: "SHA256SUMS.txt", size: 500, download_count: 2, browser_download_url: \`https://github.com/\${repository}/releases/download/v2.5.31/SHA256SUMS.txt\` }
+      { name: "Aura-Player-Setup-2.5.31-x64.exe", size: 1200, download_count: 7, browser_download_url: `https://github.com/${repository}/releases/download/v2.5.31/Aura-Player-Setup-2.5.31-x64.exe` },
+      { name: "Aura-Player-2.5.31-amd64.deb", size: 2400, download_count: 5, browser_download_url: `https://github.com/${repository}/releases/download/v2.5.31/Aura-Player-2.5.31-amd64.deb` },
+      { name: "Aura-Player-2.5.31-linux-x86_64.AppImage", size: 3600, download_count: 4, browser_download_url: `https://github.com/${repository}/releases/download/v2.5.31/Aura-Player-2.5.31-linux-x86_64.AppImage` },
+      { name: "SHA256SUMS.txt", size: 500, download_count: 2, browser_download_url: `https://github.com/${repository}/releases/download/v2.5.31/SHA256SUMS.txt` }
     ],
     ...overrides
   };
@@ -25,9 +25,9 @@ function release(overrides = {}) {
 
 test("creates separate stable and prerelease collections in newest-first order", () => {
   const index = createReleaseIndex([
-    release({ tag_name: "v2.5.30", published_at: "2026-11-01T10:00:00Z", html_url: \`https://github.com/\${repository}/releases/tag/v2.5.30\` }),
+    release({ tag_name: "v2.5.30", published_at: "2026-11-01T10:00:00Z", html_url: `https://github.com/${repository}/releases/tag/v2.5.30` }),
     release(),
-    release({ tag_name: "v2.6.0-rc.1", prerelease: true, published_at: "2026-12-09T10:00:00Z", html_url: \`https://github.com/\${repository}/releases/tag/v2.6.0-rc.1\` })
+    release({ tag_name: "v2.6.0-rc.1", prerelease: true, published_at: "2026-12-09T10:00:00Z", html_url: `https://github.com/${repository}/releases/tag/v2.6.0-rc.1` })
   ], { repository, generatedAt: "2026-12-09T00:00:00Z" });
 
   assert.equal(index.schemaVersion, 1);
@@ -49,7 +49,7 @@ test("does not turn drafts, foreign URLs or unsupported packages into downloads"
   const unsafe = release({
     assets: [
       { name: "Aura-Player-Setup.exe", size: 1, download_count: 0, browser_download_url: "https://example.com/Aura-Player-Setup.exe" },
-      { name: "Aura-Player.rpm", size: 1, download_count: 0, browser_download_url: \`https://github.com/\${repository}/releases/download/v2.5.31/Aura-Player.rpm\` }
+      { name: "Aura-Player.rpm", size: 1, download_count: 0, browser_download_url: `https://github.com/${repository}/releases/download/v2.5.31/Aura-Player.rpm` }
     ]
   });
   const index = createReleaseIndex([draft, unsafe], { repository });
@@ -60,7 +60,7 @@ test("does not turn drafts, foreign URLs or unsupported packages into downloads"
 test("keeps a release with a missing platform package honest", () => {
   const partial = release({
     assets: [
-      { name: "Aura-Player-Setup.exe", size: 10, download_count: 1, browser_download_url: \`https://github.com/\${repository}/releases/download/v2.5.31/Aura-Player-Setup.exe\` }
+      { name: "Aura-Player-Setup.exe", size: 10, download_count: 1, browser_download_url: `https://github.com/${repository}/releases/download/v2.5.31/Aura-Player-Setup.exe` }
     ]
   });
   const index = createReleaseIndex([partial], { repository });
