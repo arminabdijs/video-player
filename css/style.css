@@ -7419,7 +7419,7 @@ html.aura-extreme-playback {
   z-index: 2147483000 !important;
   width: auto !important;
   height: 100dvh !important;
-  min-width: auto !important;
+  min-width: 0 !important;
   min-height: 100dvh !important;
   max-width: none !important;
   max-height: none !important;
