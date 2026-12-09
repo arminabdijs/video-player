@@ -217,11 +217,13 @@ Do not create the tag until all release jobs pass on the final source commit.
 
 The standalone product website lives in `website/`; it does not replace or modify the Electron renderer at the repository root. GitHub Pages deploys the contents of that folder through `.github/workflows/pages.yml`.
 
-The published page URL is:
+The page URL after the first successful deployment is:
 
 https://arminabdijs.github.io/video-player/
 
-The Pages workflow builds a static release catalogue from the GitHub Releases API using its short-lived workflow token. The visitor's browser reads the generated `website/data/releases.json` file and does not call the GitHub API directly. Only published assets with verified repository download URLs are rendered as downloadable files.
+**One-time setup:** open repository **Settings → Pages**, then set **Build and deployment → Source** to **GitHub Actions**. The repository currently has Pages disabled. The workflow deliberately does not attempt to enable it with `GITHUB_TOKEN`, because GitHub's official setup action requires a separate privileged token for that operation. Do not store a personal access token in the repository.
+
+After that setting is saved and this change is merged, the Pages workflow deploys the site. It builds a static release catalogue from the GitHub Releases API using its short-lived workflow token. The visitor's browser reads the generated `website/data/releases.json` file and does not call the GitHub API directly. Only published assets with verified repository download URLs are rendered as downloadable files.
 
 For website development, serve the website folder rather than the repository root:
 
