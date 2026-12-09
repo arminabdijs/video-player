@@ -354,7 +354,7 @@ async function loadReleaseIndex() {
   const refresh = $("#refreshButton");
   refresh.disabled = true;
   try {
-    const response = await fetch("./data/releases.json", { cache: "no-store", headers: { Accept: "application/json" } });
+    const response = await fetch(new URL("./data/releases.json", import.meta.url), { cache: "no-store", headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Release index returned HTTP ${response.status}`);
     const data = await response.json();
     if (data.schemaVersion !== 1 || !Array.isArray(data.stableReleases) || !Array.isArray(data.preReleases)) {
@@ -417,7 +417,10 @@ function setupNavigation() {
 }
 
 function setupControls() {
-  $("#languageSwitch").addEventListener("click", () => setLanguage(state.language === "en" ? "fa" : "en"));
+  $("#languageSwitch").addEventListener("click", () => {
+    const localePath = state.language === "en" ? "/video-player/fa/" : "/video-player/";
+    window.location.assign(localePath);
+  });
   $("#releaseSelect").addEventListener("change", event => selectRelease(event.target.value));
   $("#refreshButton").addEventListener("click", loadReleaseIndex);
 
@@ -453,7 +456,7 @@ function initialize() {
   for (const card of document.querySelectorAll("[data-card]")) {
     card.classList.toggle("is-recommended", card.dataset.card === state.platform);
   }
-  setLanguage("en");
+  setLanguage(document.documentElement.dataset.defaultLanguage || "en");
   loadReleaseIndex();
 }
 
