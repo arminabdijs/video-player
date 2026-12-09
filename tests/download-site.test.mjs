@@ -131,3 +131,20 @@ test("download page exposes focused SEO metadata, semantic headings and structur
   assert.match(app, /meta\[name="description"\]/);
   assert.match(seoCss, /prefers-reduced-motion: reduce/);
 });
+
+test("English and Persian download routes have reciprocal hreflang and locale-specific canonical metadata", () => {
+  const english = readFileSync(resolve("website/index.html"), "utf8");
+  const persian = readFileSync(resolve("website/fa/index.html"), "utf8");
+  const sitemap = readFileSync(resolve("website/sitemap.xml"), "utf8");
+  const app = readFileSync(resolve("website/app.js"), "utf8");
+
+  assert.match(english, /hreflang="fa" href="https:\/\/arminabdijs\.github\.io\/video-player\/fa\//);
+  assert.match(persian, /<html lang="fa" dir="rtl" data-default-language="fa">/);
+  assert.match(persian, /<title>دانلود Aura Player برای ویندوز و لینوکس/);
+  assert.match(persian, /<meta name="description" content="دانلود Aura Player/);
+  assert.match(persian, /rel="canonical" href="https:\/\/arminabdijs\.github\.io\/video-player\/fa\//);
+  assert.match(sitemap, /<loc>https:\/\/arminabdijs\.github\.io\/video-player\/fa\//);
+  assert.match(sitemap, /hreflang="x-default"/);
+  assert.match(app, /document\.documentElement\.dataset\.defaultLanguage/);
+  assert.match(app, /new URL\("\.\/data\/releases\.json", import\.meta\.url\)/);
+});
