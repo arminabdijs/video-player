@@ -4,34 +4,104 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101116">
-  <meta name="description" content="Download Aura Player for Windows and Linux. A desktop media player with native libmpv playback, playlists, subtitles and picture-in-picture.">
-  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="dark">
+  <meta name="author" content="Armin Abdi">
+  <meta name="description" content="Download Aura Player for Windows 10/11 and Linux. Native libmpv video playback, playlists, subtitles and picture-in-picture. Get the latest release.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://arminabdijs.github.io/video-player/">
   <link rel="icon" type="image/svg+xml" href="./assets/aura-mark.svg">
+  <link rel="preload" href="./assets/aura-mark.svg" as="image" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./downloads.css">
+  <link rel="stylesheet" href="./experience.css">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Aura Player — A focused desktop media player">
-  <meta property="og:description" content="Native libmpv playback, a practical media library, subtitle controls and picture-in-picture.">
+  <meta property="og:site_name" content="Aura Player">
+  <meta property="og:title" content="Aura Player Download | Windows &amp; Linux Video Player">
+  <meta property="og:description" content="Get Aura Player for Windows and Linux. Native libmpv playback, local media library, subtitle controls and picture-in-picture.">
   <meta property="og:url" content="https://arminabdijs.github.io/video-player/">
+  <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://raw.githubusercontent.com/arminabdijs/video-player/main/assets/icons/aura-player.png">
-  <meta name="twitter:card" content="summary">
-  <title>Aura Player — A focused desktop media player</title>
-  <script type="application/ld+json">
+  <meta property="og:image:alt" content="Aura Player desktop media player app icon">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aura Player Download | Windows &amp; Linux Video Player">
+  <meta name="twitter:description" content="Download Aura Player with native libmpv playback, playlists, subtitles and picture-in-picture.">
+  <meta name="twitter:image" content="https://raw.githubusercontent.com/arminabdijs/video-player/main/assets/icons/aura-player.png">
+  <title>Aura Player Download | Windows &amp; Linux Video Player</title>
+  <script type="application/ld+json" id="structuredData">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Aura Player",
-    "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Windows 10, Windows 11, Linux",
-    "description": "A desktop media player for Windows and Linux with a native libmpv playback engine.",
-    "url": "https://arminabdijs.github.io/video-player/",
-    "downloadUrl": "https://arminabdijs.github.io/video-player/#downloads",
-    "author": {
-      "@type": "Person",
-      "name": "Armin Abdi",
-      "url": "https://github.com/arminabdijs"
-    }
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://arminabdijs.github.io/video-player/#software",
+        "name": "Aura Player",
+        "applicationCategory": "MultimediaApplication",
+        "applicationSubCategory": "Desktop video player",
+        "operatingSystem": ["Windows 10", "Windows 11", "Linux"],
+        "description": "A desktop video player for Windows and Linux with native libmpv playback, local playlists, subtitle controls and picture-in-picture.",
+        "url": "https://arminabdijs.github.io/video-player/",
+        "downloadUrl": "https://arminabdijs.github.io/video-player/#downloads",
+        "featureList": [
+          "Native libmpv video playback",
+          "Local media library and folder playlists",
+          "Embedded and external subtitle controls",
+          "Picture-in-Picture playback",
+          "Playback speed, volume and aspect-ratio controls",
+          "Keyboard shortcuts"
+        ],
+        "author": {
+          "@type": "Person",
+          "name": "Armin Abdi",
+          "url": "https://github.com/arminabdijs"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://arminabdijs.github.io/video-player/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need to install MPV separately?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The published desktop installers include the prepared native playback runtime. Development tools and the libmpv SDK are not required for end users."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which Linux package should I choose?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use the DEB package on Debian 13 (Trixie) x86-64. Choose the AppImage for compatible x86-64 Linux distributions. The DEB package is not claimed to support every Debian or Ubuntu release."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Windows show a SmartScreen warning?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The current Windows installer is not code-signed. Windows may show an unknown-publisher warning. Download only from the official Aura Player download page and verify the checksum."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Aura Player support every codec?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Playback depends on the codecs present in the bundled libmpv/FFmpeg runtime. Optional decoders such as DCA/DTS may not be present in every build; check the release notes and bundled codec inventory."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I verify an installer?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Download SHA256SUMS.txt from the same release and compare the checksum of your installer with the matching entry. Never use a checksum from a different version."
+            }
+          }
+        ]
+      }
+    ]
   }
   </script>
   <script src="./app.js" type="module"></script>
@@ -75,8 +145,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="eyebrow"><span class="eyebrow__line"></span><span data-i18n="heroEyebrow">YOUR MEDIA. YOUR FLOW.</span></div>
-          <h1><span data-i18n="heroTitleOne">A better space</span><br><em data-i18n="heroTitleTwo">for every frame.</em></h1>
-          <p class="hero-lead" data-i18n="heroLead">A desktop media player built around native libmpv playback, a useful local library and controls that stay out of your way.</p>
+          <h1><span data-i18n="heroTitleOne">A desktop video player</span><br><em data-i18n="heroTitleTwo">made for every frame.</em></h1>
+          <p class="hero-lead" data-i18n="heroLead">Download Aura Player for Windows 10/11 and Linux. Enjoy native libmpv video playback, local playlists, subtitle controls and picture-in-picture in a focused desktop app.</p>
           <div class="hero-actions">
             <a class="button button--primary" href="#downloads"><span data-i18n="heroDownload">Download Aura Player</span><span class="button-arrow" aria-hidden="true">↓</span></a>
             <a class="text-link" href="#features"><span data-i18n="exploreFeatures">Explore features</span><span aria-hidden="true">↗</span></a>
@@ -124,13 +194,13 @@
       </div>
     </section>
 
-    <section class="download-section section-pad" id="downloads">
+    <section class="download-section section-pad" id="downloads" aria-labelledby="download-heading">
       <div class="container">
         <div class="section-heading section-heading--split">
           <div>
             <div class="eyebrow"><span class="eyebrow__line"></span><span data-i18n="downloadEyebrow">READY WHEN YOU ARE</span></div>
-            <h2 data-i18n="downloadTitle">Get the right build.</h2>
-            <p class="section-intro" data-i18n="downloadIntro">Choose your platform. The buttons below point straight to the published installer — not to a release listing.</p>
+            <h2 id="download-heading" data-i18n="downloadTitle">Download Aura Player for Windows &amp; Linux.</h2>
+            <p class="section-intro" data-i18n="downloadIntro">Choose the right Aura Player download for your system. Each available button links directly to the published Windows or Linux installer, with version details and SHA-256 verification.</p>
           </div>
           <div class="release-state" id="releaseState" role="status" aria-live="polite">
             <span class="state-indicator" id="stateIndicator"></span>
