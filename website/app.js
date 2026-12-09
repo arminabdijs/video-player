@@ -150,7 +150,7 @@ function formatSize(bytes) {
     value /= 1024;
     unit += 1;
   }
-  return \`\${value.toFixed(unit > 0 ? 1 : 0)} \${units[unit]}\`;
+  return `${value.toFixed(unit > 0 ? 1 : 0)} ${units[unit]}`;
 }
 
 function formatDate(value) {
@@ -186,7 +186,7 @@ function bindDownload(linkId, fileId, sizeId, asset) {
     link.setAttribute("download", "");
     link.title = asset.name;
     file.textContent = asset.name;
-    size.textContent = \`\${formatSize(asset.size)} · \${asset.downloadCount.toLocaleString()} \${translations[state.language].downloaded}\`;
+    size.textContent = `${formatSize(asset.size)} · ${asset.downloadCount.toLocaleString()} ${translations[state.language].downloaded}`;
   } else {
     link.href = "#downloads";
     link.setAttribute("aria-disabled", "true");
@@ -275,7 +275,7 @@ function renderHistory() {
   const older = releases.filter(release => release.tagName !== state.selectedTag);
   const section = $("#historySection");
   section.hidden = older.length === 0;
-  $("#historyCount").textContent = \`\${releases.length} \${state.language === "fa" ? "نسخه" : "releases"}\`;
+  $("#historyCount").textContent = `${releases.length} ${state.language === "fa" ? "نسخه" : "releases"}`;
   const list = $("#historyList");
   list.replaceChildren();
 
@@ -283,11 +283,11 @@ function renderHistory() {
     const button = document.createElement("button");
     button.className = "history-item";
     button.type = "button";
-    button.setAttribute("aria-label", \`Select release \${release.tagName}\`);
+    button.setAttribute("aria-label", `Select release ${release.tagName}`);
     const version = document.createElement("strong");
     version.textContent = release.tagName;
     const date = document.createElement("span");
-    date.textContent = formatDate(release.publishedAt) + (release.prerelease ? \` · \${translations[state.language].preview}\` : "");
+    date.textContent = formatDate(release.publishedAt) + (release.prerelease ? ` · ${translations[state.language].preview}` : "");
     button.append(version, date);
     button.addEventListener("click", () => selectRelease(release.tagName));
     list.append(button);
@@ -308,7 +308,7 @@ function populateReleaseSelect() {
   select.replaceChildren();
   for (const release of releases) {
     const option = new Option(release.name, release.tagName);
-    if (release.prerelease) option.textContent += \` · \${translations[state.language].preview}\`;
+    if (release.prerelease) option.textContent += ` · ${translations[state.language].preview}`;
     select.add(option);
   }
   select.disabled = releases.length === 0;
@@ -327,7 +327,7 @@ async function loadReleaseIndex() {
   refresh.disabled = true;
   try {
     const response = await fetch("./data/releases.json", { cache: "no-store", headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error(\`Release index returned HTTP \${response.status}\`);
+    if (!response.ok) throw new Error(`Release index returned HTTP ${response.status}`);
     const data = await response.json();
     if (data.schemaVersion !== 1 || !Array.isArray(data.stableReleases) || !Array.isArray(data.preReleases)) {
       throw new Error("Release index has an unsupported schema");
