@@ -1,49 +1,99 @@
-# Aura Player
+<p align="center">
+  <img src="./assets/icons/aura-player.png" alt="Aura Player icon" width="112" />
+</p>
 
-A desktop media player for **Windows 10/11** and **Linux**, built with Electron and a native **libmpv** playback engine.
+<h1 align="center">Aura Player</h1>
 
-**[Download Aura Player](https://arminabdijs.github.io/video-player/)** · [Report a bug](https://github.com/arminabdijs/video-player/issues/new)
+<p align="center">
+  A focused desktop media player for Windows and Linux.
+  <br />
+  Local media library, playlists, subtitles, picture-in-picture, and independent player windows.
+</p>
+
+<p align="center">
+  <a href="https://arminabdijs.github.io/video-player/">Website</a> ·
+  <a href="https://github.com/arminabdijs/video-player/releases/latest">Latest release</a> ·
+  <a href="https://github.com/arminabdijs/video-player/issues/new">Report an issue</a> ·
+  <a href="https://github.com/arminabdijs/video-player/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
+</p>
+
+<p align="center">
+  <img alt="Latest release" src="https://img.shields.io/github/v/release/arminabdijs/video-player?display_name=tag&label=release" />
+  <img alt="Release pipeline" src="https://img.shields.io/github/actions/workflow/status/arminabdijs/video-player/release.yml?branch=main&label=release%20pipeline" />
+  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-64748b" />
+</p>
 
 ---
 
-## Downloads
+## Overview
 
-Use the **[official Aura Player download page](https://arminabdijs.github.io/video-player/)** to choose the right package and download it directly in the browser.
+Aura Player is an Electron desktop application with a clean, Persian-first RTL interface and a local video library. Desktop playback uses Chromium first and can fall back to an integrated native **libmpv** renderer when the browser media engine cannot decode a file.
 
-The website reads its release catalogue from published GitHub Releases. It displays the latest stable version, previous versions, package sizes, publication dates and SHA-256 files. Download buttons link directly to the actual published asset; visitors are not sent to the GitHub Releases listing to find an installer.
+The application is designed around local media: select a file or scan a folder, search and organize the resulting library, then play videos with playlist navigation, subtitle controls, and picture-in-picture.
 
-| Operating system | Package | Architecture |
+## Latest release — 2.5.37
+
+| Platform | Package | Download |
 |---|---|---|
-| Windows 10/11 | NSIS installer `.exe` | x86-64 |
-| Debian 13 (Trixie) | Debian package `.deb` | amd64 |
-| Compatible Linux distributions | Portable `.AppImage` | x86-64 |
+| Windows 10/11 · x64 | NSIS installer | [Download `.exe`](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/Aura.Player-Setup-2.5.37-x64.exe) |
+| Debian 13 (Trixie) · amd64 | Debian package | [Download `.deb`](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/Aura.Player-2.5.37-linux-amd64.deb) |
+| Compatible Linux · x86-64 | AppImage | [Download AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/Aura.Player-2.5.37-linux-x86_64.AppImage) |
+| All platforms | SHA-256 checksums | [Download `SHA256SUMS.txt`](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/SHA256SUMS.txt) |
 
-Only assets attached to a published, non-draft GitHub Release appear as downloads. CI artifacts are development/test outputs and are not offered as normal installers. If a release has no public package yet, the download page marks that package as unavailable rather than generating a guessed link.
+For previous versions and release notes, see [all GitHub Releases](https://github.com/arminabdijs/video-player/releases).
+
+## Features
+
+### Media library
+- Open individual video files or select a folder, including nested folders.
+- Drag and drop media into the library.
+- Search the library and sort its contents.
+- Browse folder-based collections and view generated video thumbnails.
+- Use playlist navigation, shuffle, and repeat.
+
+### Playback
+- Chromium-first playback with a bundled native libmpv fallback in the desktop app.
+- Playback speed, volume, seek, and aspect-ratio controls.
+- Fullscreen playback and picture-in-picture.
+- Embedded subtitle tracks and external **SRT** / **VTT** subtitle files.
+- Subtitle visibility, text size, and on-screen position controls.
+- Keyboard shortcuts and a searchable in-player shortcut reference.
+
+### Independent player windows
+
+Starting with **2.5.37**, Aura Player supports multiple independent player windows.
+
+On GNOME, right-click the Aura Player icon in the Dock and choose **New Window**. Each new player window has its own renderer, media library state, playlist, and native playback host. You can play different videos in different windows without replacing the other window's current playback. Closing one player window disposes of its own playback host rather than the hosts belonging to the other windows.
+
+Picture-in-picture remains associated with the player window that opened it.
+
+### Media and codec notes
+
+The application recognizes common video formats such as MP4, MKV, WebM, MOV, and AVI, along with additional formats. File recognition does not guarantee that every file can be decoded: actual playback depends on the codecs available in Chromium or the bundled libmpv/FFmpeg runtime. Optional decoders such as DCA/DTS may not be present in every platform build.
+
+---
 
 ## Installation
 
 ### Windows 10/11
 
-1. Open the [official download page](https://arminabdijs.github.io/video-player/) and download the Windows x64 setup file.
-2. Run the installer.
-3. Choose an installation directory and complete setup.
-4. Launch Aura Player from the Start menu or desktop shortcut.
+1. Download the [Windows x64 installer](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/Aura.Player-Setup-2.5.37-x64.exe).
+2. Run the installer and follow the setup wizard.
+3. Launch Aura Player from the Start menu or desktop shortcut.
 
-The installer contains the prepared native playback runtime. End users do not need Node.js, npm, CMake, MinGW, SDL2 development headers, or the libmpv SDK installed separately. The current installer is not code-signed, so Windows SmartScreen may display an unknown-publisher warning.
+The published installer includes the prepared native playback runtime. End users do not need to install Node.js, npm, CMake, MinGW, SDL2 development files, or the libmpv SDK separately.
 
 ### Debian 13 (Trixie)
 
-Download the amd64 `.deb` package from the [official download page](https://arminabdijs.github.io/video-player/) and install it with APT:
+Download the [Debian amd64 package](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/Aura.Player-2.5.37-linux-amd64.deb), then install it from the directory containing the file:
 
 ```bash
-DEB="$(find . -maxdepth 1 -type f -name '*.deb' -print -quit)"
-test -n "$DEB" || { echo "No Debian package found in this directory."; exit 1; }
-sudo apt install "$DEB"
+sudo apt install ./Aura.Player-2.5.37-linux-amd64.deb
 ```
 
-APT resolves the declared system dependencies. The release package is built and validated on Debian 13 x86-64. Compatibility with older Debian releases or unrelated distributions is not guaranteed by the DEB package.
+APT resolves the package's declared system dependencies. The DEB is built and install-tested on **Debian 13 (Trixie) x86-64**; Debian 12 and Ubuntu are not declared compatibility targets for this package.
 
-Remove the application with:
+To remove the application:
 
 ```bash
 sudo apt remove aura-material-video-player-pro
@@ -51,207 +101,163 @@ sudo apt remove aura-material-video-player-pro
 
 ### Linux AppImage
 
-Download the x86-64 AppImage from the [official download page](https://arminabdijs.github.io/video-player/), then run:
+Download the [Linux x86-64 AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.37/Aura.Player-2.5.37-linux-x86_64.AppImage), then run:
 
 ```bash
-APPIMAGE="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
-test -n "$APPIMAGE" || { echo "No AppImage found in this directory."; exit 1; }
-chmod +x "$APPIMAGE"
-"$APPIMAGE"
+chmod +x Aura.Player-2.5.37-linux-x86_64.AppImage
+./Aura.Player-2.5.37-linux-x86_64.AppImage
 ```
 
-The AppImage is built with electron-builder's static AppImage runtime (`1.0.3`). If your desktop environment cannot mount the image, try:
-
-```bash
-./Aura-Player-2.5.33-linux-x86_64.AppImage --appimage-extract-and-run
-```
-
-The AppImage is intended for compatible x86-64 Linux systems. On Debian 13, the native DEB package is the preferred integrated installation.
+The AppImage is intended for compatible x86-64 Linux systems. If you are using Debian 13, the native DEB package is the preferred integrated installation.
 
 ---
 
-## Features
-
-- Native video playback powered by libmpv.
-- Local media library with folder scanning, filtering, and sorting.
-- Folder playlist with current-item and playing-state indicators.
-- Search within the open playlist.
-- Playlist navigation, shuffle, and repeat controls.
-- Embedded subtitle tracks and external subtitle loading.
-- Subtitle styling, size, position, and delay controls.
-- Playback speed, volume, seek, aspect-ratio, and fullscreen controls.
-- Picture-in-Picture playback.
-- Video thumbnails and media metadata workflows.
-- Keyboard-operable interface, responsive layout, and Persian RTL UI.
-
-Codec availability depends on the native libmpv/FFmpeg runtime bundled in each platform release. DCA/DTS decoding is optional and may not be present in every platform runtime; the bundled codec inventory records optional decoders that are unavailable. Consult the release notes and third-party notices that accompany each build.
-
 ## Keyboard shortcuts
 
-Shortcuts are active in the player workspace and are ignored while editing text fields. The complete searchable shortcut reference is available in the player from the quick-controls menu or with `?`.
+Shortcuts are active in the player workspace and are ignored while typing in editable fields. Press `?` in the player to open the searchable shortcut reference.
 
 | Key | Action |
 |---|---|
-| `Space` or `K` | Play / Pause |
+| `Space` or `K` | Play / pause |
 | `←` / `→` | Seek backward / forward 10 seconds |
 | `Shift` + `←` / `→` | Seek 30 seconds |
 | `Ctrl` + `←` / `→` | Seek 60 seconds |
 | `J` / `L` | Seek backward / forward 10 seconds |
-| `Home` / `End` | Go to the beginning / end |
-| `0`–`9` | Seek to 0%–90% of the video |
 | `↑` / `↓` | Increase / decrease volume |
 | `M` | Mute / unmute |
-| `[` or `,` / `]` or `.` | Decrease / increase playback speed |
-| `=` or `+` | Restore normal speed |
 | `N` / `P` | Next / previous playlist item |
 | `R` | Toggle shuffle |
 | `Shift` + `L` | Toggle repeat |
 | `C` | Cycle subtitle track |
-| `A` | Cycle video aspect mode |
+| `A` | Cycle aspect-ratio mode |
+| `[` or `,` / `]` or `.` | Decrease / increase playback speed |
+| `=` or `+` | Restore normal playback speed |
 | `F` | Toggle fullscreen |
-| `I` | Toggle Picture-in-Picture |
-| `Ctrl` + `S` | Capture the current frame |
+| `I` | Toggle picture-in-picture |
+| `Home` / `End` | Go to the beginning / end |
+| `0`–`9` | Seek to 0%–90% of the video |
+| `Ctrl` + `S` | Capture the current video frame |
 | `?` | Open the searchable shortcut reference |
-| `Esc` | Close the topmost open panel; if no panel is open, pause playback |
-
-### Window and panel behavior
-
-Aura Player uses a consistent dismissal order. Pressing `Esc` closes one topmost open menu or panel at a time (quick menu, shortcut reference, subtitle/speed panel, playlist drawer). It does not stop or restart the current media. When no panel is open, `Esc` pauses playback whether the player is fullscreen or windowed. Use `F` to leave fullscreen. While typing in an editable field, `Esc` is left to that field or dialog.
-
-Non-modal panels can also be dismissed by clicking outside them. The playlist toolbar button toggles the playlist drawer, so the close icon is not the only way to dismiss it.
+| `Esc` | Dismiss the topmost open panel; if none is open, pause playback |
 
 ---
 
-## Verify downloaded files
+## Verify a download
 
-Every public release includes `SHA256SUMS.txt`. From the directory containing the downloaded files:
+Every public release includes a `SHA256SUMS.txt` file. Download it from the **same release** as your installer.
+
+On Linux:
 
 ```bash
 sha256sum --check SHA256SUMS.txt
 ```
 
-In Windows PowerShell, verify an installer with:
+In Windows PowerShell, calculate the installer hash and compare it with the matching entry in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\Aura-Player-Setup-2.5.33-x64.exe -Algorithm SHA256
+Get-FileHash .\Aura.Player-Setup-2.5.37-x64.exe -Algorithm SHA256
 ```
 
-Compare the computed hash with the matching entry in `SHA256SUMS.txt`.
+Never compare a file against a checksum from a different release.
+
+---
 
 ## Build from source
 
-### Requirements
+Build each native package on its target operating system. The Linux native runtime and Windows native runtime are not interchangeable.
 
+### Requirements
 - Git
 - Node.js 22 or newer and npm
-- A supported compiler and CMake toolchain for the target OS
-- Platform-specific libmpv/FFmpeg and SDL2 development files
+- CMake, a C/C++ compiler, and Ninja
+- SDL2 and the target platform's libmpv/FFmpeg development runtime
 
-Build native components on the same operating system as the target package. A Windows native helper is not interchangeable with a Linux build.
+The exact Debian 13 dependencies are documented in [DEBIAN-INSTALLER.md](DEBIAN-INSTALLER.md). The Windows release workflow uses the MSYS2 UCRT64 toolchain and a pinned libmpv SDK.
 
-### Common checks
+### Install dependencies and run tests
 
 ```bash
 npm ci
 npm test
 ```
 
-### Linux
+### Linux packages
 
-Build on Linux x86-64 with the required native development packages:
+On a Linux x86-64 build host:
 
 ```bash
 npm run desktop:dist:linux
 ```
 
-### Debian 13
+### Debian 13 DEB
 
-Build on Debian 13 Trixie x86-64 using the Debian dependencies documented in the repository:
+Build on Debian 13 (Trixie) x86-64:
 
 ```bash
 npm run desktop:dist:deb
 ```
 
-### Windows
+### Windows installer
 
-Run PowerShell on Windows x64 with the configured MSYS2 UCRT64 and libmpv SDK/runtime:
+On Windows x64, with the configured MSYS2 UCRT64 toolchain and native SDK:
 
 ```powershell
 npm run desktop:dist:windows
 ```
 
-Build output is written to `release/`. A successful packaging command alone is not release acceptance: install the package on its target OS and smoke-test actual media playback, seeking, audio, subtitles, Picture-in-Picture, and panel dismissal.
+Build artifacts are written to `release/`. Packaging success alone is not release acceptance: install the result on its target OS and test real media playback, seeking, audio, subtitles, picture-in-picture, and window lifecycle behavior.
 
-## Automated releases
+## Release pipeline
 
-A version tag matching `v*` starts the release pipeline:
+The automated release workflow:
+1. Resolves the release version from `package.json`.
+2. Builds the Windows x64 NSIS installer.
+3. Builds the Debian 13 amd64 DEB and Linux x86-64 AppImage.
+4. Validates the packages and native runtime.
+5. Generates `SHA256SUMS.txt` and publishes the installers as GitHub Release assets.
+6. Refreshes the product website's release catalogue.
 
-1. Windows x64 builds the NSIS installer and audits the bundled native DLL dependencies.
-2. Debian 13 builds the DEB and Linux x86-64 AppImage.
-3. The pipeline validates the packages, collects all three installers, generates `SHA256SUMS.txt`, and publishes a GitHub Release.
-
-The version in `package.json` must match the tag. For this source version, the intended tag is:
-
-```bash
-git tag v2.5.33
-git push origin v2.5.33
-```
-
-Do not create the tag until all release jobs pass on the final source commit.
+A manually pushed version tag must match the version in `package.json` exactly (for example, `v2.5.37` for package version `2.5.37`). See [the release workflow](.github/workflows/release.yml).
 
 ## Project structure
 
-- `desktop/` — Electron main process, preload bridges, and native playback integration.
-- `native/` — native libmpv frame host and the standalone codec validation probe.
-- `scripts/` — native builds, packaging, diagnostics, and desktop integration.
-- `css/` — design system and accessibility/UX refinements.
-- `tests/` — automated functional and regression tests.
-- `assets/` — application icons and artwork.
-
-
-## Download website
-
-The standalone product website lives in `website/`; it does not replace or modify the Electron renderer at the repository root. GitHub Pages deploys the contents of that folder through `.github/workflows/pages.yml`.
-
-The page URL after the first successful deployment is:
-
-https://arminabdijs.github.io/video-player/
-
-**One-time setup:** open repository **Settings → Pages**, then set **Build and deployment → Source** to **GitHub Actions**. The repository currently has Pages disabled. The workflow deliberately does not attempt to enable it with `GITHUB_TOKEN`, because GitHub's official setup action requires a separate privileged token for that operation. Do not store a personal access token in the repository.
-
-After that setting is saved and this change is merged, the Pages workflow deploys the site. It builds a static release catalogue from the GitHub Releases API using its short-lived workflow token. The visitor's browser reads the generated `website/data/releases.json` file and does not call the GitHub API directly. Only published assets with verified repository download URLs are rendered as downloadable files.
-
-For website development, serve the website folder rather than the repository root:
-
-```bash
-npx serve website
-```
-
+| Path | Purpose |
+|---|---|
+| `desktop/` | Electron main process, isolated preload bridges, and desktop playback lifecycle |
+| `native/` | C++ libmpv render host and native codec/runtime checks |
+| `scripts/` | Native builds, packaging, diagnostics, and Linux desktop integration |
+| `css/` | Application styles and UI refinements |
+| `tests/` | Automated unit, integration, and regression tests |
+| `assets/` | Application icons and artwork |
+| `website/` | Standalone product website and release-download experience |
 
 ## Troubleshooting
 
-- **AppImage does not start:** make it executable or try `--appimage-extract-and-run`.
-- **DEB dependency error:** use Debian 13 amd64 and install with APT so declared system dependencies can be resolved.
-- **No audio:** check the selected audio track, mute state, and system output device.
-- **No subtitles:** select an embedded track or load a supported external subtitle file.
-- **A panel blocks the player:** press `Esc`, click outside a non-modal panel, or select its toolbar toggle again.
-- **Windows SmartScreen warning:** the installer is not currently code-signed. Download installers only from this repository's Releases.
-- **A package fails to install:** verify its SHA-256 checksum, then report your OS version and the exact error.
+- **AppImage does not start:** confirm that the file is executable and that your distribution supports the AppImage runtime.
+- **DEB dependency error:** use Debian 13 amd64 and install the local package with APT so declared dependencies can be resolved.
+- **A video has no picture or sound:** try another file and check the available audio/subtitle tracks. Codec support depends on the runtime included in that release.
+- **No subtitles appear:** select an embedded subtitle track or load an external SRT/VTT file.
+- **A panel covers the player:** press `Esc`, click outside the non-modal panel, or use the panel's toolbar control.
+- **An installer fails verification:** re-download the installer and the checksum file from the same release.
+- **A second player window does not open:** use the GNOME Dock menu's **New Window** action with version 2.5.37 or newer.
 
-For bug reports, include the Aura Player version, operating system, architecture, steps to reproduce, and relevant logs. Do not attach copyrighted media files; a short reproducible sample or metadata is usually sufficient.
+For a useful bug report, include the Aura Player version, operating system and version, architecture, steps to reproduce, and relevant logs. Do not attach copyrighted media; a short reproducible sample or media metadata is usually more useful.
 
 ## Third-party components and licensing
 
-Aura Player incorporates third-party software. Review [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the license files included with each platform runtime. This repository does not currently declare a top-level project license. Do not assume the project source is licensed for redistribution or modification beyond rights granted by applicable third-party licenses.
+Aura Player includes third-party software. Review [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the license files bundled with each platform runtime.
+
+**This repository does not currently declare a top-level project license.** Do not assume that the Aura Player source code is licensed for redistribution or modification. Third-party notices describe the licenses of included components; they do not grant a project-level license to Aura Player itself.
 
 ## Security
 
-Do not report security vulnerabilities in public issues. Contact the repository maintainer through the [GitHub profile](https://github.com/arminabdijs).
+Do not publish security-sensitive details in public issues. For a private report, contact the maintainer through the [GitHub profile](https://github.com/arminabdijs).
 
 ---
 
 <p align="center">
-  <strong>Aura Player</strong><br>
-  Windows · Debian · Linux<br>
-  <a href="https://github.com/arminabdijs/video-player">Source code and releases</a>
+  <strong>Aura Player</strong><br />
+  Windows · Debian · Linux<br />
+  <a href="https://github.com/arminabdijs/video-player">Source code</a> ·
+  <a href="https://github.com/arminabdijs/video-player/releases">Releases</a>
 </p>
