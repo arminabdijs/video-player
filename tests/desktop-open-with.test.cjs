@@ -62,7 +62,8 @@ test('native presentation pauses on minimize unless PiP owns the live frame surf
 
 
 test('GNOME dock New Window creates another independent player window', () => {
-  assert.match(main, /app\.on\('second-instance',[\s\S]*?const filePath = findMediaArgument\(commandLine\)/);
+  assert.match(main, /function handleSecondInstance\(commandLine\)[\s\S]*?const filePath = findMediaArgument\(commandLine\)/);
+  assert.match(main, /app\.on\('second-instance',[\s\S]*?handleSecondInstance\(commandLine\)/);
   assert.match(main, /if \(filePath\)[\s\S]*?queueMediaFile\(filePath, state\);[\s\S]*?const state = createMainWindow\(\);[\s\S]*?focusPlayerWindow\(state\.window\)/);
   assert.match(main, /const playerWindows = new Map\(\)/);
   assert.match(main, /state\.embeddedMpv = new EmbeddedMpvHost/);
