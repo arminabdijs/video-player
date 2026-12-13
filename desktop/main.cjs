@@ -9,7 +9,9 @@ const { findMediaArgument, describeMediaFile } = require('./media-arguments.cjs'
 
 const APP_ROOT = app.getAppPath();
 let mainWindow = null;
+const playerWindows = new Map();
 let pipWindow = null;
+let pipOwnerState = null;
 let pipResizeTimer = null;
 let pipBoundsPersistTimer = null;
 let pipResizeState = null;
@@ -19,11 +21,7 @@ const PIP_MIN_WIDTH = 320;
 const PIP_MIN_HEIGHT = 180;
 const PIP_BOUNDS_FILE = 'pip-window.json';
 const PIP_RESIZE_DIRECTIONS = new Set(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']);
-let mainFrameTargetDetached = false;
-let embeddedMpv = null;
 let isQuitting = false;
-let rendererReady = false;
-const pendingMediaFiles = [];
 let lastGpuFeatureSnapshot = '';
 
 function reportGpuFeatureStatus() {
@@ -68,12 +66,19 @@ if (!hasSingleInstanceLock) {
 } else {
   app.on('second-instance', (_event, commandLine) => {
     const filePath = findMediaArgument(commandLine);
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
+    if (filePath) {
+      let state = getActivePlayerState();
+      if (!state) state = createMainWindow();
+      focusPlayerWindow(state.window);
+      queueMediaFile(filePath, state);
+      return;
     }
-    if (filePath) queueMediaFile(filePath);
+
+    // GNOME's dock "New Window" action launches the .desktop Exec entry a
+    // second time without a media argument. Treat that launch as a real new
+    // player window instead of focusing the existing instance.
+    const state = createMainWindow();
+    focusPlayerWindow(state.window);
   });
 
   app.whenReady().then(() => {
@@ -81,12 +86,34 @@ if (!hasSingleInstanceLock) {
     createMainWindow();
     registerEmbeddedMpvIpc();
     const initialFile = findMediaArgument(process.argv);
-    if (initialFile) queueMediaFile(initialFile);
+    if (initialFile) queueMediaFile(initialFile, getActivePlayerState());
   });
 }
 
+function getActivePlayerState() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    const active = playerWindows.get(mainWindow.webContents.id);
+    if (active) return active;
+  }
+  const liveStates = [...playerWindows.values()].filter((state) =>
+    state.window && !state.window.isDestroyed()
+  );
+  const fallback = liveStates[liveStates.length - 1] || null;
+  mainWindow = fallback?.window || null;
+  return fallback;
+}
+
+function focusPlayerWindow(window) {
+  if (!window || window.isDestroyed()) return false;
+  if (window.isMinimized()) window.restore();
+  window.show();
+  window.focus();
+  mainWindow = window;
+  return true;
+}
+
 function createMainWindow() {
-  mainWindow = new BrowserWindow({
+  const window = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 900,
@@ -105,51 +132,69 @@ function createMainWindow() {
     },
   });
 
-  embeddedMpv = new EmbeddedMpvHost({
+  const state = {
+    window,
+    embeddedMpv: null,
+    rendererReady: false,
+    pendingMediaFiles: [],
+    mainFrameTargetDetached: false,
+  };
+  state.embeddedMpv = new EmbeddedMpvHost({
     app,
-    window: mainWindow,
+    window,
     assertTrustedRenderer,
   });
+  playerWindows.set(window.webContents.id, state);
+  mainWindow = window;
 
-  rendererReady = false;
-  mainWindow.webContents.once('did-finish-load', () => {
-    rendererReady = true;
-    embeddedMpv?.attachFrameTarget('main', mainWindow);
-    flushPendingMediaFiles();
+  window.webContents.once('did-finish-load', () => {
+    state.rendererReady = true;
+    state.embeddedMpv?.attachFrameTarget('main', window);
+    flushPendingMediaFiles(state);
   });
-  mainWindow.once('ready-to-show', () => mainWindow?.show());
-  mainWindow.on('minimize', () => {
-    // If PiP is visible, route frames only to that window. This prevents a
-    // minimized main renderer from throttling the shared native frame ACK.
-    const pipActive = Boolean(pipWindow && !pipWindow.isDestroyed());
-    if (pipActive && embeddedMpv?.detachFrameTarget('main')) mainFrameTargetDetached = true;
-    embeddedMpv?.setFrameOutputEnabled(pipActive);
+  window.once('ready-to-show', () => {
+    if (!window.isDestroyed()) window.show();
   });
-  mainWindow.on('restore', () => {
-    if (mainFrameTargetDetached && mainWindow && !mainWindow.isDestroyed()) {
-      embeddedMpv?.attachFrameTarget('main', mainWindow);
-      mainFrameTargetDetached = false;
+  window.on('focus', () => {
+    if (!window.isDestroyed()) mainWindow = window;
+  });
+  window.on('minimize', () => {
+    // Only the window that owns the current PiP session may detach its frame.
+    const pipActive = Boolean(pipWindow && !pipWindow.isDestroyed() && pipOwnerState === state);
+    if (pipActive && state.embeddedMpv?.detachFrameTarget('main')) {
+      state.mainFrameTargetDetached = true;
     }
-    embeddedMpv?.setFrameOutputEnabled(true);
-    if (!mainWindow?.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-      mainWindow.webContents.send('aura:desktop-window-restored');
+    state.embeddedMpv?.setFrameOutputEnabled(pipActive);
+  });
+  window.on('restore', () => {
+    if (state.mainFrameTargetDetached && !window.isDestroyed()) {
+      state.embeddedMpv?.attachFrameTarget('main', window);
+      state.mainFrameTargetDetached = false;
+    }
+    state.embeddedMpv?.setFrameOutputEnabled(true);
+    if (!window.isDestroyed() && !window.webContents.isDestroyed()) {
+      window.webContents.send('aura:desktop-window-restored');
     }
   });
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (event, targetUrl) => {
     if (!isTrustedApplicationDocument(targetUrl, path.join(APP_ROOT, 'index.html'))) {
       event.preventDefault();
     }
   });
-  mainWindow.on('closed', () => {
-    rendererReady = false;
-    if (pipWindow && !pipWindow.isDestroyed()) pipWindow.close();
-    void embeddedMpv?.dispose();
-    embeddedMpv = null;
-    mainWindow = null;
+  window.on('closed', () => {
+    state.rendererReady = false;
+    if (pipOwnerState === state && pipWindow && !pipWindow.isDestroyed()) pipWindow.close();
+    playerWindows.delete(window.webContents.id);
+    void state.embeddedMpv?.dispose();
+    if (mainWindow === window) {
+      const remaining = [...playerWindows.values()];
+      mainWindow = remaining.length ? remaining[remaining.length - 1].window : null;
+    }
   });
 
-  void mainWindow.loadFile(path.join(APP_ROOT, 'index.html'));
+  void window.loadFile(path.join(APP_ROOT, 'index.html'));
+  return state;
 }
 
 function getPipWorkArea(referenceBounds) {
@@ -330,13 +375,18 @@ function endNativePipResize(event) {
   rememberPipBounds(pipWindow);
 }
 
-async function openNativePictureInPicture(event) {
-  assertTrustedRenderer(event);
-  if (!embeddedMpv?.activeSession || !embeddedMpv.child || embeddedMpv.child.killed) {
-    throw new Error('برای باز کردن تصویر در تصویر، ابتدا یک ویدئوی دسکتاپ را پخش کن.');
+async function openNativePictureInPicture(event, ownerState) {
+  const state = assertTrustedRenderer(event);
+  const owner = ownerState || state;
+  if (owner !== state || !owner?.embeddedMpv?.activeSession ||
+      !owner.embeddedMpv.child || owner.embeddedMpv.child.killed) {
+    throw new Error('برای باز کردن تصویر در تصویر، ابتدا یک ویدئوی دسکتاپ را در همین پنجره پخش کن.');
   }
 
   if (pipWindow && !pipWindow.isDestroyed()) {
+    if (pipOwnerState !== owner) {
+      throw new Error('ابتدا پنجرهٔ تصویر در تصویر متعلق به پنجرهٔ دیگر را ببند.');
+    }
     pipWindow.setAlwaysOnTop(true, 'screen-saver');
     pipWindow.showInactive();
     pipWindow.moveTop();
@@ -373,6 +423,7 @@ async function openNativePictureInPicture(event) {
     },
   });
   pipWindow = window;
+  pipOwnerState = owner;
 
   const keepOnTop = () => {
     if (!window.isDestroyed()) window.setAlwaysOnTop(true, 'screen-saver');
@@ -398,29 +449,32 @@ async function openNativePictureInPicture(event) {
       clearTimeout(pipResizeTimer);
       pipResizeTimer = null;
     }
-    embeddedMpv?.detachFrameTarget('pip');
+    owner.embeddedMpv?.detachFrameTarget('pip');
     if (pipWindow === window) pipWindow = null;
-    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-      if (mainFrameTargetDetached && !mainWindow.isMinimized()) {
-        embeddedMpv?.attachFrameTarget('main', mainWindow);
-        mainFrameTargetDetached = false;
+    if (pipOwnerState === owner) pipOwnerState = null;
+    if (owner.window && !owner.window.isDestroyed() && !owner.window.webContents.isDestroyed()) {
+      if (owner.mainFrameTargetDetached && !owner.window.isMinimized()) {
+        owner.embeddedMpv?.attachFrameTarget('main', owner.window);
+        owner.mainFrameTargetDetached = false;
       }
-      mainWindow.webContents.send('aura:pip-state', { active: false });
+      owner.window.webContents.send('aura:pip-state', { active: false });
     }
-    if (mainWindow?.isMinimized()) embeddedMpv?.setFrameOutputEnabled(false);
+    if (owner.window?.isMinimized()) owner.embeddedMpv?.setFrameOutputEnabled(false);
   });
 
   try {
     await window.loadFile(path.join(__dirname, 'pip.html'));
-    if (pipWindow !== window || window.isDestroyed()) throw new Error('پنجرهٔ تصویر در تصویر بسته شد.');
-    embeddedMpv.attachFrameTarget('pip', window);
+    if (pipWindow !== window || window.isDestroyed() || pipOwnerState !== owner) {
+      throw new Error('پنجرهٔ تصویر در تصویر بسته شد.');
+    }
+    owner.embeddedMpv.attachFrameTarget('pip', window);
     // The main player is dimmed while PiP is active. Stop copying every frame
     // into its hidden canvas; send one full-rate stream only to the visible PiP.
-    if (embeddedMpv.detachFrameTarget('main')) mainFrameTargetDetached = true;
+    if (owner.embeddedMpv.detachFrameTarget('main')) owner.mainFrameTargetDetached = true;
     window.setAlwaysOnTop(true, 'screen-saver');
     window.showInactive();
     window.moveTop();
-    mainWindow?.webContents.send('aura:pip-state', { active: true });
+    owner.window?.webContents.send('aura:pip-state', { active: true });
     schedulePipRenderResize();
     return { active: true };
   } catch (error) {
@@ -428,7 +482,6 @@ async function openNativePictureInPicture(event) {
     throw error;
   }
 }
-
 function getNativePipRenderSize() {
   if (!pipWindow || pipWindow.isDestroyed()) return null;
   const bounds = pipWindow.getContentBounds();
@@ -444,19 +497,21 @@ function schedulePipRenderResize() {
   if (pipResizeTimer) clearTimeout(pipResizeTimer);
   pipResizeTimer = setTimeout(() => {
     pipResizeTimer = null;
-    if (!embeddedMpv?.activeSession) return;
+    const owner = pipOwnerState;
+    if (!owner?.embeddedMpv?.activeSession) return;
     const size = getNativePipRenderSize();
     if (!size) return;
     try {
-      embeddedMpv.commandFromMain({ type: 'resize', ...size });
+      owner.embeddedMpv.commandFromMain({ type: 'resize', ...size });
     } catch (error) {
       console.warn('[Aura Player] Could not resize native PiP output:', error?.message || error);
     }
   }, 120);
 }
 
-function closeNativePictureInPicture() {
+function closeNativePictureInPicture(requestingState = null) {
   if (!pipWindow || pipWindow.isDestroyed()) return { active: false };
+  if (requestingState && pipOwnerState !== requestingState) return { active: false };
   pipWindow.close();
   return { active: false };
 }
@@ -469,22 +524,28 @@ function assertTrustedPipRenderer(event) {
   }
 }
 
-function queueMediaFile(filePath) {
+function queueMediaFile(filePath, targetState = getActivePlayerState()) {
   const descriptor = describeMediaFile(filePath);
   if (!descriptor) return false;
-  if (!rendererReady || !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
-    pendingMediaFiles.push(descriptor);
+
+  let state = targetState;
+  if (!state || !state.window || state.window.isDestroyed()) {
+    state = createMainWindow();
+  }
+  if (!state.rendererReady || state.window.isDestroyed() || state.window.webContents.isDestroyed()) {
+    state.pendingMediaFiles.push(descriptor);
     return true;
   }
-  mainWindow.webContents.send('aura:open-media-file', descriptor);
+  state.window.webContents.send('aura:open-media-file', descriptor);
   return true;
 }
 
-function flushPendingMediaFiles() {
-  if (!rendererReady || !mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
-  while (pendingMediaFiles.length) {
-    const descriptor = pendingMediaFiles.shift();
-    if (descriptor) mainWindow.webContents.send('aura:open-media-file', descriptor);
+function flushPendingMediaFiles(state) {
+  if (!state?.rendererReady || !state.window || state.window.isDestroyed() ||
+      state.window.webContents.isDestroyed()) return;
+  while (state.pendingMediaFiles.length) {
+    const descriptor = state.pendingMediaFiles.shift();
+    if (descriptor) state.window.webContents.send('aura:open-media-file', descriptor);
   }
 }
 
@@ -494,45 +555,47 @@ app.on('open-file', (event, filePath) => {
 });
 
 function assertTrustedRenderer(event) {
-  if (!mainWindow || mainWindow.isDestroyed() ||
-      !isTrustedRendererEvent(event, mainWindow.webContents, path.join(APP_ROOT, 'index.html'))) {
+  const senderId = event?.sender?.id;
+  const state = Number.isInteger(senderId) ? playerWindows.get(senderId) : null;
+  if (!state || !state.window || state.window.isDestroyed() ||
+      !isTrustedRendererEvent(event, state.window.webContents, path.join(APP_ROOT, 'index.html'))) {
     const senderUrl = typeof event?.senderFrame?.url === 'string' ? event.senderFrame.url : 'unavailable';
-    throw new Error(`Untrusted IPC sender: expected the Aura Player main document; received ${senderUrl}.`);
+    throw new Error(`Untrusted IPC sender: expected a registered Aura Player window; received ${senderUrl}.`);
   }
+  return state;
 }
 
 function registerEmbeddedMpvIpc() {
   ipcMain.handle('aura:embedded-mpv-start', (event, payload) => {
-    assertTrustedRenderer(event);
-    // While PiP is detached, render near the floating window's physical size
-    // instead of continuing to push full-screen frames to both renderers.
-    const size = getNativePipRenderSize() || payload?.size;
-    return embeddedMpv.start(event, payload?.filePath, payload?.startTime, size);
+    const state = assertTrustedRenderer(event);
+    const size = pipOwnerState === state ? getNativePipRenderSize() || payload?.size : payload?.size;
+    return state.embeddedMpv.start(event, payload?.filePath, payload?.startTime, size);
   });
   ipcMain.handle('aura:embedded-mpv-command', (event, command) => {
-    assertTrustedRenderer(event);
-    return embeddedMpv.command(event, command);
+    const state = assertTrustedRenderer(event);
+    return state.embeddedMpv.command(event, command);
   });
   ipcMain.handle('aura:embedded-mpv-stop', (event) => {
-    assertTrustedRenderer(event);
-    return embeddedMpv.stop();
+    const state = assertTrustedRenderer(event);
+    if (pipOwnerState === state) closeNativePictureInPicture(state);
+    return state.embeddedMpv.stop();
   });
   ipcMain.handle('aura:embedded-mpv-thumbnail', (event, payload) => {
-    assertTrustedRenderer(event);
-    return embeddedMpv.generateThumbnail(event, payload?.filePath, payload?.time);
+    const state = assertTrustedRenderer(event);
+    return state.embeddedMpv.generateThumbnail(event, payload?.filePath, payload?.time);
   });
   ipcMain.handle('aura:desktop-pip-set', (event, active) => {
-    assertTrustedRenderer(event);
-    return active ? openNativePictureInPicture(event) : closeNativePictureInPicture();
+    const state = assertTrustedRenderer(event);
+    return active ? openNativePictureInPicture(event, state) : closeNativePictureInPicture(state);
   });
   ipcMain.handle('aura:desktop-pip-title', (event, title) => {
-    assertTrustedRenderer(event);
+    const state = assertTrustedRenderer(event);
     const safeTitle = typeof title === 'string' ? title.trim().slice(0, 512) : '';
-    if (pipWindow && !pipWindow.isDestroyed()) {
+    if (pipOwnerState === state && pipWindow && !pipWindow.isDestroyed()) {
       pipWindow.setTitle(safeTitle ? `Aura Player — ${safeTitle}` : 'Aura Player — تصویر در تصویر');
       pipWindow.webContents.send('aura:pip-title', safeTitle || 'Aura Player · تصویر در تصویر');
     }
-    return { updated: Boolean(pipWindow && !pipWindow.isDestroyed()) };
+    return { updated: Boolean(pipOwnerState === state && pipWindow && !pipWindow.isDestroyed()) };
   });
   ipcMain.on('aura:pip-resize-start', (event, payload) => {
     beginNativePipResize(event, payload);
@@ -548,18 +611,20 @@ function registerEmbeddedMpvIpc() {
     if (!command || !['toggle-pause', 'play', 'pause', 'seek', 'volume', 'mute'].includes(command.type)) {
       throw new TypeError('دستور کنترل پنجرهٔ تصویر در تصویر مجاز نیست.');
     }
-    return embeddedMpv.commandFromMain(command);
+    if (!pipOwnerState?.embeddedMpv) throw new Error('پنجرهٔ اصلی تصویر در تصویر در دسترس نیست.');
+    return pipOwnerState.embeddedMpv.commandFromMain(command);
   });
   ipcMain.handle('aura:pip-close', (event) => {
     assertTrustedPipRenderer(event);
     return closeNativePictureInPicture();
   });
 }
-
 app.on('before-quit', () => {
   isQuitting = true;
   if (pipWindow && !pipWindow.isDestroyed()) pipWindow.destroy();
-  void embeddedMpv?.dispose();
+  for (const state of playerWindows.values()) {
+    void state.embeddedMpv?.dispose();
+  }
 });
 
 app.on('window-all-closed', () => {
@@ -567,5 +632,11 @@ app.on('window-all-closed', () => {
 });
 
 app.on('activate', () => {
-  if (!mainWindow && !isQuitting) createMainWindow();
+  if (isQuitting) return;
+  if (!getActivePlayerState()) {
+    const state = createMainWindow();
+    focusPlayerWindow(state.window);
+    return;
+  }
+  focusPlayerWindow(getActivePlayerState().window);
 });
