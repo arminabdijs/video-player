@@ -134,6 +134,7 @@ function createMainWindow() {
 
   const state = {
     window,
+    webContentsId: window.webContents.id,
     embeddedMpv: null,
     rendererReady: false,
     pendingMediaFiles: [],
@@ -185,7 +186,7 @@ function createMainWindow() {
   window.on('closed', () => {
     state.rendererReady = false;
     if (pipOwnerState === state && pipWindow && !pipWindow.isDestroyed()) pipWindow.close();
-    playerWindows.delete(window.webContents.id);
+    playerWindows.delete(state.webContentsId);
     void state.embeddedMpv?.dispose();
     if (mainWindow === window) {
       const remaining = [...playerWindows.values()];
