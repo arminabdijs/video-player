@@ -68,3 +68,9 @@ test('GNOME dock New Window creates another independent player window', () => {
   assert.match(main, /state\.embeddedMpv = new EmbeddedMpvHost/);
   assert.match(main, /assertTrustedRenderer\(event\)[\s\S]*?playerWindows\.get\(senderId\)/);
 });
+
+
+test('second-instance New Window waits for Electron readiness before creating BrowserWindow', () => {
+  assert.match(main, /if \(app\.isReady\(\)\) \{[\s\S]*?handleSecondInstance\(commandLine\)/);
+  assert.match(main, /void app\.whenReady\(\)\.then\(\(\) => handleSecondInstance\(commandLine\)\)/);
+});
