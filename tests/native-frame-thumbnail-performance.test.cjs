@@ -248,8 +248,8 @@ test('native fallback is lazy and PiP does not duplicate full-rate frame copies 
 
   assert.doesNotMatch(main, /embeddedMpv\.prewarm\(/);
   assert.match(script, /startBrowserFirstDesktopPlayback\(item, playbackGeneration\)/);
-  assert.match(main, /embeddedMpv\.detachFrameTarget\('main'\)/);
-  assert.match(main, /embeddedMpv\?\.attachFrameTarget\('main', mainWindow\)/);
+  assert.match(main, /state\.embeddedMpv\?\.detachFrameTarget\('main'\)/);
+  assert.match(main, /state\.embeddedMpv\?\.attachFrameTarget\('main', window\)/);
   assert.match(native, /kTargetFps = 60/);
   assert.match(native, /const bool outputEnabledNow = g_frameOutputEnabled/);
   assert.match(native, /const bool framePendingNow = g_frameDirty/);
