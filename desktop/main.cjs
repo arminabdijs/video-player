@@ -64,7 +64,7 @@ const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
-  app.on('second-instance', (_event, commandLine) => {
+  function handleSecondInstance(commandLine) {
     const filePath = findMediaArgument(commandLine);
     if (filePath) {
       let state = getActivePlayerState();
@@ -79,6 +79,16 @@ if (!hasSingleInstanceLock) {
     // player window instead of focusing the existing instance.
     const state = createMainWindow();
     focusPlayerWindow(state.window);
+  }
+
+  app.on('second-instance', (_event, commandLine) => {
+    if (app.isReady()) {
+      handleSecondInstance(commandLine);
+      return;
+    }
+    // Electron can deliver this event very early during startup. BrowserWindow
+    // creation must wait until app.whenReady() has resolved.
+    void app.whenReady().then(() => handleSecondInstance(commandLine));
   });
 
   app.whenReady().then(() => {
