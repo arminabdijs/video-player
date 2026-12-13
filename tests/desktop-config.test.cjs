@@ -24,7 +24,7 @@ test('desktop build is pinned to the embedded-renderer release', () => {
   assert.equal(require('../package-lock.json').version, packageJson.version);
   assert.equal(require('../package-lock.json').packages[''].version, packageJson.version);
   assert.equal(packageJson.build.nsis.uninstallDisplayName, `Aura Player ${packageJson.version}`);
-  assert.equal(packageJson.version, '2.5.36');
+  assert.equal(packageJson.version, '2.5.37');
   assert.equal(packageJson.main, 'desktop/main.cjs');
   assert.ok(packageJson.scripts['native:build']);
   assert.match(packageJson.scripts['desktop:dev'], /native:build/);
@@ -178,8 +178,8 @@ test('native Windows PiP is an independent always-on-top window and keeps playba
   assert.match(mainSource, /attachFrameTarget\('main', mainWindow\)/);
   assert.match(mainSource, /backgroundThrottling: false/);
   assert.match(mainSource, /assertTrustedPipRenderer/);
-  assert.match(mainSource, /assertTrustedPipRenderer\(event\);[\s\S]*?embeddedMpv\.commandFromMain\(command\)/);
-  assert.match(mainSource, /embeddedMpv\.commandFromMain\(\{ type: 'resize', \.\.\.size \}\)/);
+  assert.match(mainSource, /assertTrustedPipRenderer\(event\);[\s\S]*?pipOwnerState\.embeddedMpv\.commandFromMain\(command\)/);
+  assert.match(mainSource, /owner\.embeddedMpv\.commandFromMain\(\{ type: 'resize', \.\.\.size \}\)/);
   assert.doesNotMatch(mainSource, /embeddedMpv\.command\(null/);
   assert.match(hostSource, /command\(event, command\)\s*\{\s*this\.assertRenderer\(event\);\s*return this\.writeCommand\(command\)/);
   assert.match(hostSource, /commandFromMain\(command\)/);
@@ -190,7 +190,7 @@ test('native Windows PiP is an independent always-on-top window and keeps playba
   assert.match(hostSource, /detachFrameTarget\(id\)/);
   assert.match(hostSource, /commandFromMain\(command\)/);
   assert.match(hostSource, /writeCommand\(command\)/);
-  assert.match(mainSource, /assertTrustedPipRenderer\(event\);[\s\S]*?embeddedMpv\.commandFromMain\(command\)/);
+  assert.match(mainSource, /assertTrustedPipRenderer\(event\);[\s\S]*?pipOwnerState\.embeddedMpv\.commandFromMain\(command\)/);
   assert.doesNotMatch(mainSource, /embeddedMpv\.command\(null/);
   assert.match(pipPreloadSource, /aura:embedded-mpv-channel/);
   assert.match(pipPreloadSource, /postMessage\(\{ type: 'ack', sequence: frame\.sequence \}\)/);
@@ -310,4 +310,17 @@ test('Chromium video PiP uses the existing video element in a resizable Document
   assert.match(pipSource, /originalParent\.insertBefore\(placeholder, videoElement\)/);
   assert.doesNotMatch(pipSource, /video\.captureStream\(/);
   assert.doesNotMatch(pipSource, /drawImage\(video/);
+});
+
+
+test('multiple player windows own independent renderers and native playback hosts', () => {
+  assert.match(mainSource, /const playerWindows = new Map\(\)/);
+  assert.match(mainSource, /const state = \{[\s\S]*?embeddedMpv: null,[\s\S]*?rendererReady: false,[\s\S]*?pendingMediaFiles: \[\]/);
+  assert.match(mainSource, /state\.embeddedMpv = new EmbeddedMpvHost\(\{[\s\S]*?window,[\s\S]*?assertTrustedRenderer/);
+  assert.match(mainSource, /playerWindows\.set\(window\.webContents\.id, state\)/);
+  assert.match(mainSource, /const state = assertTrustedRenderer\(event\);[\s\S]*?return state\.embeddedMpv\.start/);
+  assert.match(mainSource, /const state = assertTrustedRenderer\(event\);[\s\S]*?return state\.embeddedMpv\.command/);
+  assert.match(mainSource, /app\.on\('second-instance',[\s\S]*?const state = createMainWindow\(\);[\s\S]*?focusPlayerWindow\(state\.window\)/);
+  assert.match(mainSource, /playerWindows\.delete\(state\.webContentsId\)/);
+  assert.match(mainSource, /pipOwnerState === state/);
 });
