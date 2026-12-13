@@ -175,7 +175,7 @@ test('native Windows PiP is an independent always-on-top window and keeps playba
   assert.match(mainSource, /attachFrameTarget\('pip'/);
   assert.match(mainSource, /setFrameOutputEnabled\(pipActive\)/);
   assert.match(mainSource, /detachFrameTarget\('main'\)/);
-  assert.match(mainSource, /attachFrameTarget\('main', mainWindow\)/);
+  assert.match(mainSource, /attachFrameTarget\('main', window\)/);
   assert.match(mainSource, /backgroundThrottling: false/);
   assert.match(mainSource, /assertTrustedPipRenderer/);
   assert.match(mainSource, /assertTrustedPipRenderer\(event\);[\s\S]*?pipOwnerState\.embeddedMpv\.commandFromMain\(command\)/);
