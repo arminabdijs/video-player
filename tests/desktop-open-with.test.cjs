@@ -49,13 +49,22 @@ test('OS-opened media enters the regular playlist and embedded playback surface'
 });
 
 test('native presentation pauses on minimize unless PiP owns the live frame surface', () => {
-  assert.match(main, /mainWindow\.on\('minimize',[\s\S]*?const pipActive = Boolean\(pipWindow && !pipWindow\.isDestroyed\(\)\)/);
-  assert.match(main, /if \(pipActive && embeddedMpv\?\.detachFrameTarget\('main'\)\)/);
-  assert.match(main, /embeddedMpv\?\.setFrameOutputEnabled\(pipActive\)/);
-  assert.match(main, /mainWindow\.on\('restore',[\s\S]*?setFrameOutputEnabled\(true\)/);
-  assert.match(main, /attachFrameTarget\('main', mainWindow\)/);
+  assert.match(main, /window\.on\('minimize',[\s\S]*?const pipActive = Boolean\(pipWindow && !pipWindow\.isDestroyed\(\) && pipOwnerState === state\)/);
+  assert.match(main, /if \(pipActive && state\.embeddedMpv\?\.detachFrameTarget\('main'\)\)/);
+  assert.match(main, /state\.embeddedMpv\?\.setFrameOutputEnabled\(pipActive\)/);
+  assert.match(main, /window\.on\('restore',[\s\S]*?setFrameOutputEnabled\(true\)/);
+  assert.match(main, /attachFrameTarget\('main', window\)/);
   assert.match(host, /setFrameOutputEnabled\(enabled\)/);
   assert.match(native, /g_frameOutputEnabled/);
   assert.match(native, /command == "frames-enabled"/);
   assert.match(native, /frameOutputEnabled && frameSlotAvailable/);
+});
+
+
+test('GNOME dock New Window creates another independent player window', () => {
+  assert.match(main, /app\.on\('second-instance',[\s\S]*?const filePath = findMediaArgument\(commandLine\)/);
+  assert.match(main, /if \(filePath\)[\s\S]*?queueMediaFile\(filePath, state\);[\s\S]*?const state = createMainWindow\(\);[\s\S]*?focusPlayerWindow\(state\.window\)/);
+  assert.match(main, /const playerWindows = new Map\(\)/);
+  assert.match(main, /state\.embeddedMpv = new EmbeddedMpvHost/);
+  assert.match(main, /assertTrustedRenderer\(event\)[\s\S]*?playerWindows\.get\(senderId\)/);
 });
