@@ -29,3 +29,12 @@ test('stale media events cannot overwrite the actual active-engine play state', 
   assert.match(playerSource, /video\.addEventListener\('ended',[\s\S]*?if \(!video\.ended\)/);
   assert.match(playerSource, /releaseActiveVideoSource\(\);\s*setEmbeddedMpvActive\(true\)/);
 });
+
+
+test('video selection restores keyboard focus to the player stage', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+  assert.match(playerSource, /function focusPlayerStageAfterVideoSelection\(\)[\s\S]*?playerInput\?\.shouldFocusPlayerAfterSelection[\s\S]*?playerStage\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(playerSource, /function playIndex\([\s\S]*?showControls\(\);\s*focusPlayerStageAfterVideoSelection\(\);/);
+  assert.match(html, /id="player"[^>]*role="group"[^>]*tabindex="-1"/);
+});
