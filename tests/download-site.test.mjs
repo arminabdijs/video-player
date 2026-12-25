@@ -111,7 +111,7 @@ test("public README directs users to the product download page instead of Action
 
   assert.ok(readme.includes("https://arminabdijs.github.io/video-player/"));
   assert.equal(readme.includes("github.com/arminabdijs/video-player/actions/workflows/"), false);
-  assert.equal(readme.includes("github.com/arminabdijs/video-player/releases"), false);
+  assert.equal(/https:\/\/github\.com\/arminabdijs\/video-player\/releases(?:\/latest)?(?:[)"\s]|$)/.test(readme), false);
 });
 
 test("download page exposes focused SEO metadata, semantic headings and structured data", () => {

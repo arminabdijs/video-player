@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://arminabdijs.github.io/video-player/">Website</a> ·
-  <a href="https://github.com/arminabdijs/video-player/releases/latest">Latest release</a> ·
+  <a href="https://arminabdijs.github.io/video-player/#downloads">Downloads</a> ·
   <a href="https://github.com/arminabdijs/video-player/issues/new">Report an issue</a> ·
   <a href="https://github.com/arminabdijs/video-player/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
 </p>
@@ -40,7 +40,7 @@ The application is designed around local media: select a file or scan a folder, 
 | Compatible Linux · x86-64 | AppImage | [Download AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-2.5.38-linux-x86_64.AppImage) |
 | All platforms | SHA-256 checksums | [Download `SHA256SUMS.txt`](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/SHA256SUMS.txt) |
 
-For previous versions and release notes, see [all GitHub Releases](https://github.com/arminabdijs/video-player/releases).
+For previous versions and release notes, use the [release archive on the download website](https://arminabdijs.github.io/video-player/#historySection).
 
 ## Features
 
@@ -259,5 +259,5 @@ Do not publish security-sensitive details in public issues. For a private report
   <strong>Aura Player</strong><br />
   Windows · Debian · Linux<br />
   <a href="https://github.com/arminabdijs/video-player">Source code</a> ·
-  <a href="https://github.com/arminabdijs/video-player/releases">Releases</a>
+  <a href="https://arminabdijs.github.io/video-player/#historySection">Release archive</a>
 </p>
