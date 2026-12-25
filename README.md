@@ -61,7 +61,7 @@ For previous versions and release notes, see [all GitHub Releases](https://githu
 
 ### Independent player windows
 
-Starting with **2.5.38**, Aura Player supports multiple independent player windows.
+Starting with **2.5.37**, Aura Player supports multiple independent player windows.
 
 On GNOME, right-click the Aura Player icon in the Dock and choose **New Window**. Each new player window has its own renderer, media library state, playlist, and native playback host. You can play different videos in different windows without replacing the other window's current playback. Closing one player window disposes of its own playback host rather than the hosts belonging to the other windows.
 
@@ -239,7 +239,7 @@ A manually pushed version tag must match the version in `package.json` exactly (
 - **No subtitles appear:** select an embedded subtitle track or load an external SRT/VTT file.
 - **A panel covers the player:** press `Esc`, click outside the non-modal panel, or use the panel's toolbar control.
 - **An installer fails verification:** re-download the installer and the checksum file from the same release.
-- **A second player window does not open:** use the GNOME Dock menu's **New Window** action with version 2.5.38 or newer.
+- **A second player window does not open:** use the GNOME Dock menu's **New Window** action with version 2.5.37 or newer.
 
 For a useful bug report, include the Aura Player version, operating system and version, architecture, steps to reproduce, and relevant logs. Do not attach copyrighted media; a short reproducible sample or media metadata is usually more useful.
 
