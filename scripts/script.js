@@ -1065,6 +1065,16 @@ function isEditablePlayerTarget(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable='true'], [role='textbox']"));
 }
 
+function focusPlayerStageAfterVideoSelection() {
+  const shouldFocus = playerInput?.shouldFocusPlayerAfterSelection;
+  if (typeof shouldFocus === 'function' &&
+      !shouldFocus(document.activeElement, fileInput, folderInput)) {
+    return;
+  }
+
+  playerStage.focus({ preventScroll: true });
+}
+
 function pausePlaybackFromEscape() {
   if (nativeMpvActive) {
     void window.auraDesktop?.commandEmbeddedMpv?.({ type: 'pause' })?.catch?.(() => {});
@@ -2644,6 +2654,7 @@ function playIndex(index, folderVideosList = null) {
   updateProgress();
 
   showControls();
+  focusPlayerStageAfterVideoSelection();
 }
 
 /* =========================================================
