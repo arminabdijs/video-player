@@ -31,16 +31,20 @@ Aura Player is an Electron desktop application with a clean, Persian-first RTL i
 
 The application is designed around local media: select a file or scan a folder, search and organize the resulting library, then play videos with playlist navigation, subtitle controls, and picture-in-picture.
 
-## Latest release — 2.5.38
+## Latest release — 2.5.39
 
 | Platform | Package | Download |
 |---|---|---|
-| Windows 10/11 · x64 | NSIS installer | [Download `.exe`](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-Setup-2.5.38-x64.exe) |
-| Debian 13 (Trixie) · amd64 | Debian package | [Download `.deb`](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-2.5.38-linux-amd64.deb) |
-| Compatible Linux · x86-64 | AppImage | [Download AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-2.5.38-linux-x86_64.AppImage) |
-| All platforms | SHA-256 checksums | [Download `SHA256SUMS.txt`](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/SHA256SUMS.txt) |
+| Windows 10/11 · x64 | NSIS installer | [Download `.exe`](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/Aura.Player-Setup-2.5.39-x64.exe) |
+| Debian 13 (Trixie) · amd64 | Debian package | [Download `.deb`](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/Aura.Player-2.5.39-linux-amd64.deb) |
+| Compatible Linux · x86-64 | AppImage | [Download AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/Aura.Player-2.5.39-linux-x86_64.AppImage) |
+| All platforms | SHA-256 checksums | [Download `SHA256SUMS.txt`](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/SHA256SUMS.txt) |
 
 For previous versions and release notes, use the [release archive on the download website](https://arminabdijs.github.io/video-player/#historySection).
+
+## What's new in 2.5.39
+
+- Keyboard shortcuts are ready immediately after switching videos; focus returns to the player without stealing it from text-entry fields.
 
 ## Features
 
@@ -77,7 +81,7 @@ The application recognizes common video formats such as MP4, MKV, WebM, MOV, and
 
 ### Windows 10/11
 
-1. Download the [Windows x64 installer](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-Setup-2.5.38-x64.exe).
+1. Download the [Windows x64 installer](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/Aura.Player-Setup-2.5.39-x64.exe).
 2. Run the installer and follow the setup wizard.
 3. Launch Aura Player from the Start menu or desktop shortcut.
 
@@ -85,10 +89,10 @@ The published installer includes the prepared native playback runtime. End users
 
 ### Debian 13 (Trixie)
 
-Download the [Debian amd64 package](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-2.5.38-linux-amd64.deb), then install it from the directory containing the file:
+Download the [Debian amd64 package](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/Aura.Player-2.5.39-linux-amd64.deb), then install it from the directory containing the file:
 
 ```bash
-sudo apt install ./Aura.Player-2.5.38-linux-amd64.deb
+sudo apt install ./Aura.Player-2.5.39-linux-amd64.deb
 ```
 
 APT resolves the package's declared system dependencies. The DEB is built and install-tested on **Debian 13 (Trixie) x86-64**; Debian 12 and Ubuntu are not declared compatibility targets for this package.
@@ -101,11 +105,11 @@ sudo apt remove aura-material-video-player-pro
 
 ### Linux AppImage
 
-Download the [Linux x86-64 AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.38/Aura.Player-2.5.38-linux-x86_64.AppImage), then run:
+Download the [Linux x86-64 AppImage](https://github.com/arminabdijs/video-player/releases/download/v2.5.39/Aura.Player-2.5.39-linux-x86_64.AppImage), then run:
 
 ```bash
-chmod +x Aura.Player-2.5.38-linux-x86_64.AppImage
-./Aura.Player-2.5.38-linux-x86_64.AppImage
+chmod +x Aura.Player-2.5.39-linux-x86_64.AppImage
+./Aura.Player-2.5.39-linux-x86_64.AppImage
 ```
 
 The AppImage is intended for compatible x86-64 Linux systems. If you are using Debian 13, the native DEB package is the preferred integrated installation.
@@ -155,7 +159,7 @@ sha256sum --check SHA256SUMS.txt
 In Windows PowerShell, calculate the installer hash and compare it with the matching entry in `SHA256SUMS.txt`:
 
 ```powershell
-Get-FileHash .\Aura.Player-Setup-2.5.38-x64.exe -Algorithm SHA256
+Get-FileHash .\Aura.Player-Setup-2.5.39-x64.exe -Algorithm SHA256
 ```
 
 Never compare a file against a checksum from a different release.
@@ -217,7 +221,7 @@ The automated release workflow:
 5. Generates `SHA256SUMS.txt` and publishes the installers as GitHub Release assets.
 6. Refreshes the product website's release catalogue.
 
-A manually pushed version tag must match the version in `package.json` exactly (for example, `v2.5.38` for package version `2.5.38`). See [the release workflow](.github/workflows/release.yml).
+A manually pushed version tag must match the version in `package.json` exactly (for example, `v2.5.39` for package version `2.5.39`). See [the release workflow](.github/workflows/release.yml).
 
 ## Project structure
 
