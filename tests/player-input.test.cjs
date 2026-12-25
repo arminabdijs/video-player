@@ -40,3 +40,15 @@ test('media playback state is read from the active media source', () => {
   assert.equal(isMediaPlaying({ paused: true, ended: false }), false);
   assert.equal(isMediaPlaying(null), false);
 });
+
+
+test('player focus returns after a video selection without stealing editable input focus', () => {
+  const { shouldFocusPlayerAfterSelection } = require('../scripts/player-input.js');
+  const textInput = { closest: (selector) => selector.includes('input') ? {} : null };
+  const button = { closest: () => null };
+  const fileInput = {};
+
+  assert.equal(shouldFocusPlayerAfterSelection(button, fileInput, null), true);
+  assert.equal(shouldFocusPlayerAfterSelection(textInput, fileInput, null), false);
+  assert.equal(shouldFocusPlayerAfterSelection(fileInput, fileInput, null), true);
+});
