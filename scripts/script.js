@@ -1,6 +1,7 @@
 'use strict';
 
 const overlayManager = window.AuraOverlayManager;
+const playerInput = window.AuraPlayerInput;
 
 const explorerView = document.getElementById('explorerView');
 const playerWorkspace = document.getElementById('playerWorkspace');
@@ -2791,6 +2792,23 @@ function syncDrawerPlaybackState() {
   });
 }
 
+function isPlaybackActuallyActive() {
+  if (typeof playerInput?.isMediaPlaying === 'function') {
+    return playerInput.isMediaPlaying(video);
+  }
+  return Boolean(!video.paused && !video.ended);
+}
+
+function syncPlaybackUi() {
+  const isPlaying = isPlaybackActuallyActive();
+  document.documentElement.classList.toggle('aura-video-active', isPlaying);
+  playerStage.classList.toggle('playing', isPlaying);
+  playBtn?.classList.toggle('playing', isPlaying);
+  syncDrawerPlaybackState();
+  refreshPlayerContextMenu();
+  return isPlaying;
+}
+
 function renderLiveDrawer() {
   const currentItem = flatPlaylist[currentPlaylistIndex];
   const allPlaylist = currentFolderVideos;
@@ -3698,6 +3716,34 @@ function applyPlaybackPerformanceProfile(value) {
   }
 }
 
+function applyCurrentPlaybackRateToEngine() {
+  const speed = cleanSpeed(currentPlaybackRate);
+
+  if (nativeMpvActive) {
+    nativeMpvState.playbackRate = speed;
+    const desktop = window.auraDesktop;
+    if (typeof desktop?.commandEmbeddedMpv === 'function') {
+      try {
+        const result = desktop.commandEmbeddedMpv({ type: 'speed', value: speed });
+        if (result && typeof result.catch === 'function') {
+          void result.catch((error) => {
+            console.warn('[Aura Player] Could not apply playback speed to libmpv:', error?.message || error);
+          });
+        }
+      } catch (error) {
+        console.warn('[Aura Player] Could not apply playback speed to libmpv:', error?.message || error);
+      }
+    }
+  } else {
+    videoElement.defaultPlaybackRate = speed;
+    videoElement.playbackRate = speed;
+  }
+
+  applyPlaybackPerformanceProfile(speed);
+  updateSpeedUI(speed);
+  return speed;
+}
+
 function getProgressUiInterval() {
   if (currentPlaybackRate >= EXTREME_SPEED_RATE) return 360;
   if (currentPlaybackRate >= 4) return 280;
@@ -3714,15 +3760,8 @@ function setPlaybackRate(value) {
    * the speed after changing video.src.
    */
   currentPlaybackRate = speed;
-
-  video.defaultPlaybackRate = speed;
-  video.playbackRate = speed;
-
-  applyPlaybackPerformanceProfile(currentPlaybackRate);
-
+  applyCurrentPlaybackRateToEngine();
   storeValue(STORAGE_SPEED, speed);
-
-  updateSpeedUI(speed);
 }
 
 function applySelectedSpeed() {
@@ -4706,45 +4745,45 @@ drawerSearchClearBtn?.addEventListener('click', () => {
 ========================================================= */
 
 video.addEventListener('play', () => {
-  syncDrawerPlaybackState();
-  document.documentElement.classList.add('aura-video-active');
-  playerStage.classList.add('playing');
-  refreshPlayerContextMenu();
+  // Ignore delayed events from the previous source. The proxy reports the
+  // state of the media engine that currently owns the player.
+  if (!isPlaybackActuallyActive()) {
+    syncPlaybackUi();
+    return;
+  }
 
-  playBtn?.classList.add('playing');
-
+  syncPlaybackUi();
   hidePlayerStatus();
 
-  /*
-   * Reapply persistent speed
-   * whenever playback begins.
-   */
-  if (video.playbackRate !== currentPlaybackRate) {
-    video.playbackRate = currentPlaybackRate;
+  if (Math.abs(Number(video.playbackRate) - currentPlaybackRate) > 0.001) {
+    applyCurrentPlaybackRateToEngine();
   }
 
   showControls();
 });
 
 video.addEventListener('pause', () => {
-  syncDrawerPlaybackState();
-  document.documentElement.classList.remove('aura-video-active');
-  playerStage.classList.remove('playing');
-  refreshPlayerContextMenu();
+  // A late pause event from Chromium must not repaint a playing libmpv source.
+  if (isPlaybackActuallyActive()) {
+    syncPlaybackUi();
+    return;
+  }
 
-  playBtn?.classList.remove('playing');
-
+  syncPlaybackUi();
   playerStage.classList.remove('hide-controls');
-
-
   clearControlsTimer();
 });
 
 let lastAutoAdvanceGeneration = -1;
 
 video.addEventListener('ended', () => {
-  syncDrawerPlaybackState();
-  document.documentElement.classList.remove('aura-video-active');
+  // Ignore an ended event emitted by a source that has already been replaced.
+  if (!video.ended) {
+    syncPlaybackUi();
+    return;
+  }
+
+  syncPlaybackUi();
 
   // Chromium can report the final media event more than once around a source
   // replacement. Advance exactly once for the playback generation that ended.
@@ -4768,12 +4807,8 @@ video.addEventListener('durationchange', () => {
 });
 
 video.addEventListener('loadedmetadata', () => {
-  /*
-   * Some browsers reset playbackRate during metadata/source changes.
-   */
-  video.defaultPlaybackRate = currentPlaybackRate;
-  video.playbackRate = currentPlaybackRate;
-  applyPlaybackPerformanceProfile(currentPlaybackRate);
+  // Browser and native engines can reset speed while replacing a source.
+  applyCurrentPlaybackRateToEngine();
 
   updateProgress();
   updateBufferedProgress();
@@ -4800,7 +4835,11 @@ video.addEventListener('waiting', () => {
 });
 
 video.addEventListener('playing', () => {
-  syncDrawerPlaybackState();
+  if (!isPlaybackActuallyActive()) {
+    syncPlaybackUi();
+    return;
+  }
+  syncPlaybackUi();
   window.clearTimeout(highSpeedStallTimer);
   startVideoFrameWatchdog();
 });
@@ -4815,17 +4854,15 @@ video.addEventListener('seeked', () => {
 });
 
 video.addEventListener('ratechange', () => {
-  if (video.playbackRate !== currentPlaybackRate) {
-    /*
-     * Ignore browser internal
-     * resets only when we know
-     * our intended rate.
-     */
-    if (Number.isFinite(video.playbackRate) && video.playbackRate > 0) {
-      currentPlaybackRate = cleanSpeed(video.playbackRate);
-      applyPlaybackPerformanceProfile(currentPlaybackRate);
-      updateSpeedUI(currentPlaybackRate);
-    }
+  const actualRate = Number(video.playbackRate);
+  if (!Number.isFinite(actualRate) || actualRate <= 0) return;
+
+  // The selected rate is authoritative. Source resets must not silently
+  // overwrite the user's saved speed.
+  if (Math.abs(actualRate - currentPlaybackRate) > 0.001) {
+    applyCurrentPlaybackRateToEngine();
+  } else {
+    updateSpeedUI(currentPlaybackRate);
   }
 });
 
@@ -4929,6 +4966,7 @@ function dispatchNativeMediaEvent(type) {
 }
 
 function setEmbeddedMpvActive(active) {
+  const wasActive = nativeMpvActive;
   nativeMpvActive = Boolean(active);
   playerStage.classList.toggle('native-mpv-active', nativeMpvActive);
   playerStage.classList.remove('native-mpv-fallback-failed');
@@ -4940,12 +4978,18 @@ function setEmbeddedMpvActive(active) {
     nativeMpvState.duration = 0;
     nativeMpvState.paused = true;
     nativeMpvState.ended = false;
+    nativeMpvState.playbackRate = currentPlaybackRate;
     nativeMpvState.videoWidth = 0;
     nativeMpvState.videoHeight = 0;
     nativeMpvState.totalVideoFrames = 0;
     lastNativeOutputSize = { width: 0, height: 0 };
+  } else if (!wasActive) {
+    // Apply the user's persistent rate as soon as libmpv becomes active.
+    // loadedmetadata reapplies it after the selected file finishes loading.
+    applyCurrentPlaybackRateToEngine();
   }
   updateAspectRatioUI();
+  syncPlaybackUi();
 }
 
 function handleEmbeddedMpvState(message) {
@@ -5158,12 +5202,14 @@ async function tryDesktopMpvFallback() {
         ? { width: 0, height: 0 }
         : { width: renderWidth, height: renderHeight };
       stopVideoFrameWatchdog();
+      // Release Chromium before switching the active-engine flag. Its queued
+      // pause event must not overwrite the new libmpv playback indicator.
+      releaseActiveVideoSource();
       setEmbeddedMpvActive(true);
       if (matroskaImageSubtitleDetected) {
         subtitleEnabled = true;
         void desktop.commandEmbeddedMpv({ type: 'subtitle-visibility', value: true });
       }
-      releaseActiveVideoSource();
       showPlayerStatus('پخش داخلی با موتور libmpv فعال شد.', { timeout: 1800 });
       return { handled: true, opened: true };
     } catch (error) {
@@ -5459,7 +5505,11 @@ document.addEventListener('keydown', (event) => {
   if (!playerWorkspace.classList.contains('active')) return;
 
   const target = event.target;
-  if (event.key === 'Escape') {
+  const key = typeof playerInput?.getShortcutKey === 'function'
+    ? playerInput.getShortcutKey(event)
+    : String(event.key || '').toLowerCase();
+
+  if (key === 'escape') {
     if (event.repeat) return;
     event.preventDefault();
     event.stopPropagation();
@@ -5482,7 +5532,6 @@ document.addEventListener('keydown', (event) => {
   const interactive = target?.closest?.("button, a, [role='button']");
   if (interactive) return;
 
-  const key = event.key.toLowerCase();
   const seekDirection = key === 'arrowleft' ? -1 : key === 'arrowright' ? 1 : 0;
 
   if (seekDirection) {
@@ -5600,7 +5649,7 @@ document.addEventListener('keydown', (event) => {
       toggleKeyboardHelp();
       break;
     default:
-      if (event.ctrlKey && key === 's') {
+      if ((event.ctrlKey || event.metaKey) && key === 's') {
         event.preventDefault();
         captureVideoFrame();
       }
