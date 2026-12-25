@@ -259,5 +259,5 @@ Do not publish security-sensitive details in public issues. For a private report
   <strong>Aura Player</strong><br />
   Windows · Debian · Linux<br />
   <a href="https://github.com/arminabdijs/video-player">Source code</a> ·
-  <a href="https://github.com/arminabdijs/video-player/releases">Releases</a>
+  <a href="https://arminabdijs.github.io/video-player/#historySection">Release archive</a>
 </p>
