@@ -25,8 +25,11 @@ test('drawer indicator follows play, pause and playing events', () => {
   for (const eventName of ['play', 'pause', 'playing', 'ended']) {
     const eventBlock = js.match(new RegExp(`video\\.addEventListener\\('${eventName}', \\(\\) => \\{([\\s\\S]*?)\\n\\}\\);`));
     assert.ok(eventBlock, `missing ${eventName} listener`);
-    assert.match(eventBlock[1], /syncDrawerPlaybackState\(\)/);
+    assert.match(eventBlock[1], /syncPlaybackUi\(\)/);
   }
+  const uiSync = js.match(/function syncPlaybackUi\(\) \{([\s\S]*?)\n\}/);
+  assert.ok(uiSync, 'shared playback UI synchronizer must exist');
+  assert.match(uiSync[1], /syncDrawerPlaybackState\(\)/);
 });
 
 test('drawer current-playing UI has responsive, readable status styling', () => {
