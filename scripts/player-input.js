@@ -54,9 +54,18 @@
     return normalizeFallbackKey(event.key);
   }
 
+  function shouldFocusPlayerAfterSelection(activeElement, fileInput, folderInput) {
+    if (activeElement === fileInput || activeElement === folderInput) return true;
+
+    const editable = activeElement?.closest?.(
+      "input, textarea, select, [contenteditable='true'], [role='textbox']"
+    );
+    return !editable;
+  }
+
   function isMediaPlaying(media) {
     return Boolean(media && media.paused === false && media.ended !== true);
   }
 
-  return Object.freeze({ getShortcutKey, isMediaPlaying });
+  return Object.freeze({ getShortcutKey, isMediaPlaying, shouldFocusPlayerAfterSelection: shouldFocusPlayerAfterSelection });
 });
